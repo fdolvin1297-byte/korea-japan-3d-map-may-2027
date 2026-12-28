@@ -518,6 +518,19 @@
     ".kjgps-nav a:focus-visible{outline:2px solid #fff;outline-offset:2px}" +
     ".kjgps-crew-nav{margin-top:7px}" +
     ".kjgps-crew-nav a{padding-left:8px;padding-right:8px;font-size:11.5px}" +
+    ".kjgps-nav button.kjgps-nav-walk{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:1 1 auto;min-height:44px;max-width:100%;padding:6px 11px;border-radius:8px;border:1px solid rgba(123,232,224,.7);background:rgba(42,190,180,.18);color:#A6FFF8;font:600 12px/1.15 inherit;cursor:pointer;white-space:nowrap;box-sizing:border-box}" +
+    ".kjgps-nav button.kjgps-nav-walk:hover,.kjgps-nav button.kjgps-nav-walk:active{background:rgba(123,232,224,.28)}" +
+    ".kjgps-nav button.kjgps-nav-walk.loading{opacity:.72;cursor:wait}" +
+    ".kjgps-route-banner{position:fixed;left:12px;bottom:14px;z-index:9999;max-width:min(380px,calc(100vw - 24px));background:rgba(12,17,28,.93);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(56,242,255,.55);border-radius:12px;box-shadow:0 8px 26px rgba(0,0,0,.55);color:#E8F6FF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:10px 12px;display:none}" +
+    ".kjgps-route-head{display:flex;align-items:center;justify-content:space-between;gap:8px}" +
+    ".kjgps-route-title{font-size:12.5px;font-weight:700;color:#8CF6FF;line-height:1.25}" +
+    ".kjgps-route-meta{font-size:11.5px;color:#C8DCFA;margin-top:3px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}" +
+    ".kjgps-route-actions{display:flex;gap:6px;align-items:center;margin-top:7px;flex-wrap:wrap}" +
+    ".kjgps-route-pill{border:1px solid rgba(140,246,255,.45);background:rgba(56,242,255,.12);color:#BDF8FF;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer}" +
+    ".kjgps-route-pill.clear{border-color:rgba(255,120,120,.55);background:rgba(255,90,90,.16);color:#FFC4C4}" +
+    ".kjgps-route-steps{margin:8px 0 0;padding:7px 0 0 18px;border-top:1px solid rgba(140,246,255,.2);max-height:180px;overflow-y:auto;font-size:11.5px;line-height:1.4;color:#DCEAFF;display:none}" +
+    ".kjgps-route-steps.open{display:block}" +
+    ".kjgps-route-steps li{margin-bottom:4px}" +
     ".kjgps-crew-item{display:flex;align-items:center;gap:8px;padding:6px 4px;border-top:1px solid rgba(255,255,255,.08)}" +
     ".kjgps-dot{width:11px;height:11px;border-radius:50%;flex:none;border:2px solid #fff}" +
     "@keyframes kjgpsPulse{0%{transform:translate(-50%,-50%) scale(.4);opacity:.9}100%{transform:translate(-50%,-50%) scale(2.4);opacity:0}}";
@@ -698,6 +711,157 @@
     var ua = navigator.userAgent || "";
     return /Android|iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   }
+
+  // ---------------------------------------------------------------- on-demand OSRM walking route layer
+  var WALK_ORIGINS = {
+    seoul: { lat: 37.5600276, lng: 126.9795778, label: "L'Escape Hotel", hub: { lat: 37.5636, lng: 126.9827, label: "Myeongdong" } },
+    kyoto: { lat: 35.00272, lng: 135.77311, label: "Kyoto Granbell", hub: { lat: 35.0044, lng: 135.7745, label: "Gion & Pontocho" } },
+    fuji: { lat: 35.4668243, lng: 138.8135153, label: "Bessho SASA", hub: { lat: 35.4982, lng: 138.7687, label: "Kawaguchiko Stn" } },
+    tokyo: { lat: 35.6854, lng: 139.6908, label: "Park Hyatt Tokyo", hub: { lat: 35.6938, lng: 139.7034, label: "Shinjuku" } },
+    osaka: { lat: 34.6687, lng: 135.5013, label: "Dotonbori", hub: { lat: 34.6873, lng: 135.5262, label: "Osaka Castle" } }
+  };
+  var routeBannerEl = null;
+
+  function haversineMeters(lat1, lng1, lat2, lng2) {
+    var R = 6371000, dLat = (lat2 - lat1) * Math.PI / 180, dLng = (lng2 - lng1) * Math.PI / 180;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function formatDist(m) {
+    return m >= 1000 ? (m / 1000).toFixed(2) + " km" : Math.round(m) + " m";
+  }
+
+  function formatStep(step) {
+    var m = step.maneuver || {};
+    var type = m.type || "continue";
+    var mod = m.modifier ? " " + m.modifier : "";
+    var road = step.name ? " onto " + step.name : "";
+    var dist = step.distance > 15 ? " (" + formatDist(step.distance) + ")" : "";
+    if (type === "depart") return "Head" + mod + (step.name ? " on " + step.name : "") + dist;
+    if (type === "arrive") return "Arrive at destination";
+    if (type === "turn") return "Turn" + mod + road + dist;
+    if (type === "end of road") return "At end of road, turn" + mod + road + dist;
+    if (type === "fork") return "Keep" + mod + road + dist;
+    return "Continue" + mod + road + dist;
+  }
+
+  function pickWalkOrigin(destLat, destLng, city) {
+    if (state.me && isFinite(state.me.lat) && isFinite(state.me.lng)) {
+      var dMe = haversineMeters(state.me.lat, state.me.lng, destLat, destLng);
+      if (dMe <= 15000 && dMe >= 20) {
+        return { lat: state.me.lat, lng: state.me.lng, label: state.me.demo ? "Test GPS" : "Live GPS" };
+      }
+    }
+    var base = WALK_ORIGINS[city] || WALK_ORIGINS[nearestCity(destLat, destLng).city.id] || WALK_ORIGINS.kyoto;
+    if (haversineMeters(base.lat, base.lng, destLat, destLng) < 35 && base.hub) {
+      return { lat: base.hub.lat, lng: base.hub.lng, label: base.hub.label };
+    }
+    return { lat: base.lat, lng: base.lng, label: base.label };
+  }
+
+  function clearWalkRoute() {
+    window.__kjWalkRoute = null;
+    if (routeBannerEl) routeBannerEl.style.display = "none";
+  }
+
+  function ensureRouteBanner() {
+    if (routeBannerEl && routeBannerEl.isConnected) return routeBannerEl;
+    routeBannerEl = el("div", { "class": "kjgps kjgps-route-banner", "data-walk-route-banner": "true", role: "region", "aria-label": "Walking route" });
+    ["click", "pointerdown", "touchstart", "wheel"].forEach(function (t) {
+      routeBannerEl.addEventListener(t, function (e) { e.stopPropagation(); });
+    });
+    document.body.appendChild(routeBannerEl);
+    return routeBannerEl;
+  }
+
+  function renderRouteBanner(route) {
+    var box = ensureRouteBanner();
+    box.textContent = "";
+    var head = el("div", { "class": "kjgps-route-head" });
+    head.appendChild(el("div", { "class": "kjgps-route-title", text: "Walking from " + route.fromLabel + " \u2192 " + route.toLabel }));
+    box.appendChild(head);
+
+    var meta = el("div", { "class": "kjgps-route-meta" });
+    meta.appendChild(el("span", { text: "\u{1F6B6} " + route.walkMin + " min" }));
+    meta.appendChild(el("span", { text: "\xB7 " + formatDist(route.distanceM) }));
+    if (route.dashed) meta.appendChild(el("span", { text: "\xB7 Straight-line estimate" }));
+    box.appendChild(meta);
+
+    var actions = el("div", { "class": "kjgps-route-actions" });
+    var stepsList = el("ol", { "class": "kjgps-route-steps" });
+    (route.steps || []).forEach(function (s) {
+      stepsList.appendChild(el("li", { text: s }));
+    });
+    if (route.steps && route.steps.length) {
+      var toggleBtn = el("button", { type: "button", "class": "kjgps-route-pill", text: "Steps (" + route.steps.length + ") \u25BE" });
+      toggleBtn.addEventListener("click", function () {
+        var open = stepsList.classList.toggle("open");
+        toggleBtn.textContent = "Steps (" + route.steps.length + ") " + (open ? "\u25B4" : "\u25BE");
+      });
+      actions.appendChild(toggleBtn);
+    }
+    var clearBtn = el("button", { type: "button", "class": "kjgps-route-pill clear", text: "Clear Route" });
+    clearBtn.addEventListener("click", clearWalkRoute);
+    actions.appendChild(clearBtn);
+    box.appendChild(actions);
+    if (route.steps && route.steps.length) box.appendChild(stepsList);
+    box.style.display = "block";
+  }
+
+  function showWalkRoute(destLat, destLng, destName, city, btnEl) {
+    var origin = pickWalkOrigin(destLat, destLng, city);
+    if (btnEl) { btnEl.classList.add("loading"); btnEl.textContent = "Routing\u2026"; }
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
+    var url = "https://router.project-osrm.org/route/v1/foot/" +
+      origin.lng + "," + origin.lat + ";" + destLng + "," + destLat +
+      "?overview=full&geometries=geojson&steps=true";
+
+    fetch(url, ctrl ? { signal: ctrl.signal } : undefined)
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (data) {
+        if (timer) clearTimeout(timer);
+        if (!data || !data.routes || !data.routes.length) throw new Error("No route");
+        var rt = data.routes[0];
+        var pts = (rt.geometry && rt.geometry.coordinates || []).map(function (c) { return [c[1], c[0]]; });
+        if (pts.length < 2) throw new Error("Short geometry");
+        var rawSteps = (rt.legs && rt.legs[0] && rt.legs[0].steps) || [];
+        var steps = rawSteps.map(formatStep).filter(Boolean);
+        var routeObj = {
+          pts: pts,
+          dashed: false,
+          fromLabel: origin.label,
+          toLabel: destName,
+          distanceM: rt.distance || haversineMeters(origin.lat, origin.lng, destLat, destLng),
+          walkMin: Math.max(1, Math.round((rt.distance || haversineMeters(origin.lat, origin.lng, destLat, destLng)) / 80)),
+          steps: steps.length ? steps : ["Follow glowing street path to " + destName]
+        };
+        window.__kjWalkRoute = routeObj;
+        renderRouteBanner(routeObj);
+      })
+      .catch(function () {
+        if (timer) clearTimeout(timer);
+        var straightM = haversineMeters(origin.lat, origin.lng, destLat, destLng);
+        var estM = Math.round(straightM * 1.22);
+        var routeObj = {
+          pts: [[origin.lat, origin.lng], [destLat, destLng]],
+          dashed: true,
+          fromLabel: origin.label,
+          toLabel: destName,
+          distanceM: estM,
+          walkMin: Math.max(1, Math.round(estM / 80)),
+          steps: ["Offline/rate-limited estimate — follow glowing dashed line toward " + destName]
+        };
+        window.__kjWalkRoute = routeObj;
+        renderRouteBanner(routeObj);
+      })
+      .finally(function () {
+        if (btnEl && btnEl.isConnected) { btnEl.classList.remove("loading"); btnEl.textContent = "Show Walk Route"; }
+      });
+  }
+
   function navButtons(lat, lng, name, city) {
     name = String(name || "Destination");
     if (!city) city = nearestCity(lat, lng).city.id;
@@ -743,6 +907,10 @@
     }
     var g = link(googleMapsUrl(lat, lng, seoul ? "transit" : "walking"), "Google Maps", "secondary", true);
     g.title = (seoul ? "Transit" : "Walking") + " directions to " + name + " in Google Maps";
+    var walkBtn = el("button", { type: "button", "class": "kjgps-nav-walk", text: "Show Walk Route" });
+    walkBtn.title = "Draw street-by-street walking route on this 3D map";
+    walkBtn.addEventListener("click", function () { showWalkRoute(lat, lng, name, city, walkBtn); });
+    wrap.appendChild(walkBtn);
     ["click", "dblclick", "auxclick", "pointerdown", "pointerup", "pointermove", "mousedown", "mouseup", "mousemove", "touchstart", "touchmove", "touchend", "wheel", "keydown"].forEach(function (type) {
       wrap.addEventListener(type, function (e) { e.stopPropagation(); });
     });
@@ -1145,6 +1313,8 @@
     setCameraProvider: function (fn) { cameraProvider = fn; lastFit.sig = null; },
     getCamera: function () { return lastCam ? { cam: lastCam, err: lastFit.err, anchors: lastFit.anchors } : null; },
     navButtons: navButtons,
+    showWalkRoute: showWalkRoute,
+    clearWalkRoute: clearWalkRoute,
     appleMapsUrl: appleMapsUrl,
     googleMapsUrl: googleMapsUrl,
     setDemo: setDemo,
