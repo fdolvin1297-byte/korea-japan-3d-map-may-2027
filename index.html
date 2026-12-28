@@ -374,8 +374,13 @@ react/cjs/react-jsx-runtime.production.js:
   ];
   var DEMO = {
     seoul: { lat: 37.5636, lng: 126.9850, acc: 18, label: "Myeongdong, Seoul" },
+    osaka: { lat: 34.6687, lng: 135.5013, acc: 18, label: "Dotonbori / Namba, Osaka" },
+    kyoto: { lat: 35.0038, lng: 135.7715, acc: 18, label: "Gion-Shijo Bridge, Kyoto" },
+    fuji: { lat: 35.4668243, lng: 138.8135153, acc: 20, label: "Bessho SASA, Mt. Fuji" },
     tokyo: { lat: 35.6938, lng: 139.7036, acc: 22, label: "Shinjuku, Tokyo" }
   };
+  var DEMO_ORDER = ["seoul", "osaka", "kyoto", "fuji", "tokyo"];
+  var DEMO_SHORT = { seoul: "Seoul", osaka: "Osaka", kyoto: "Kyoto", fuji: "Mt. Fuji", tokyo: "Tokyo" };
 
   // ---------------------------------------------------------------- utils
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -907,6 +912,28 @@ react/cjs/react-jsx-runtime.production.js:
     crewBtn.onclick = function () { toggleCrewPanel(); };
     row.appendChild(crewBtn); ui.crewBtn = crewBtn;
 
+    // Test GPS presets (Seoul / Osaka / Kyoto / Mt. Fuji / Tokyo)
+    var testWrap = el("div", { "class": "kjgps" }, "position:relative;display:inline-flex");
+    var testBtn = el("button", { type: "button", "class": "kjgps-btn", text: "🧪 Test GPS", "aria-label": "Test GPS", "aria-expanded": "false", "data-test-gps": "true" });
+    var testMenu = el("div", { "class": "kjgps-testgps-menu", "data-test-gps-menu": "true", role: "menu" });
+    testMenu.style.cssText = "position:absolute;left:0;bottom:calc(100% + 6px);display:none;flex-direction:column;gap:5px;padding:8px;border-radius:12px;background:rgba(5,9,22,.97);border:1px solid rgba(77,163,255,.6);box-shadow:0 8px 26px rgba(0,0,0,.55);z-index:45;min-width:176px";
+    testMenu.appendChild(el("div", { text: "Drop a test blue dot in:" }, "font-size:11px;color:rgba(210,224,255,.75);padding:0 2px 2px"));
+    DEMO_ORDER.forEach(function (id) {
+      var b = el("button", { type: "button", "class": "kjgps-btn sm", text: "📍 " + DEMO_SHORT[id], "data-test-gps-city": id, role: "menuitem" });
+      b.style.textAlign = "left";
+      b.onclick = function () { testMenu.style.display = "none"; testBtn.setAttribute("aria-expanded", "false"); setDemo(id); };
+      testMenu.appendChild(b);
+    });
+    testBtn.onclick = function () {
+      var openNow = testMenu.style.display === "flex";
+      testMenu.style.display = openNow ? "none" : "flex";
+      testBtn.setAttribute("aria-expanded", openNow ? "false" : "true");
+    };
+    testWrap.appendChild(testMenu);
+    testWrap.appendChild(testBtn);
+    row.appendChild(testWrap);
+    ui.testBtn = testBtn;
+
     // crew panel
     var panel = el("div", { "class": "kjgps kjgps-panel", "data-crew-panel": "true" }, "display:none;left:10px;bottom:96px;width:300px;max-width:calc(100% - 20px);max-height:calc(100% - 120px);overflow:auto");
     panel.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
@@ -956,10 +983,9 @@ react/cjs/react-jsx-runtime.production.js:
     ui.readout.style.display = "none";
   }
   function demoActions() {
-    return [
-      { label: "Test GPS in Seoul", fn: function () { setDemo("seoul"); } },
-      { label: "Test GPS in Tokyo", fn: function () { setDemo("tokyo"); } }
-    ];
+    return DEMO_ORDER.map(function (id) {
+      return { label: "Test GPS in " + DEMO_SHORT[id], fn: function () { setDemo(id); } };
+    });
   }
   function setDemo(which) {
     var d = DEMO[which];
@@ -1650,6 +1676,185 @@ react/cjs/react-jsx-runtime.production.js:
   }
 })();
 
+</script>
+<script>
+/* kj-mobile-pin-sheet: on phones, tapping a map pin opens the pin summary as a readable bottom sheet. */
+(function () {
+  "use strict";
+  if (window.__kjPinSheet) return;
+  window.__kjPinSheet = true;
+
+  var CSS = "" +
+    ".kj-sheet-backdrop{position:fixed;inset:0;z-index:10040;background:rgba(2,4,12,.42);display:none}" +
+    ".kj-sheet-backdrop.on{display:block}" +
+    "[data-pin-summary-panel].kj-mobile-pin-sheet{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;width:100%!important;max-width:100%!important;height:62vh!important;height:62dvh!important;max-height:66dvh!important;min-height:0!important;z-index:10050!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:20px 20px 0 0!important;border-top:1px solid rgba(140,246,255,.5)!important;box-shadow:0 -18px 50px rgba(0,0,0,.65)!important;padding:52px 16px calc(20px + env(safe-area-inset-bottom))!important;transform:translateY(0);transition:transform .24s ease;touch-action:pan-y}" +
+    "[data-pin-summary-panel].kj-mobile-pin-sheet.kj-sheet-min{transform:translateY(112%);pointer-events:none}" +
+    ".kj-sheet-bar{position:fixed;left:0;right:0;z-index:10060;display:none;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px 6px;pointer-events:none}" +
+    ".kj-sheet-bar.on{display:flex}" +
+    ".kj-sheet-bar button{pointer-events:auto;min-height:38px;padding:6px 13px;border-radius:999px;border:1px solid rgba(140,246,255,.6);background:rgba(8,14,32,.96);color:#DFFBFF;font:700 13px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;cursor:pointer;touch-action:manipulation;box-shadow:0 4px 14px rgba(0,0,0,.45)}" +
+    ".kj-sheet-bar button.kj-sheet-close{border-color:rgba(255,255,255,.35);color:#fff}" +
+    ".kj-sheet-handle{position:absolute;left:50%;top:7px;transform:translateX(-50%);width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.32);pointer-events:none}" +
+    ".kj-sheet-reopen{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10060;display:none;min-height:42px;padding:8px 16px;border-radius:999px;border:1px solid rgba(140,246,255,.7);background:rgba(8,14,32,.96);color:#DFFBFF;font:700 13px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.55);cursor:pointer;touch-action:manipulation}" +
+    ".kj-sheet-reopen.on{display:block}" +
+    ".kj-sheet-reopen.above-banner{bottom:auto}" +
+    ".kj-testgps-menu{position:absolute;left:0;bottom:calc(100% + 6px);display:none;flex-direction:column;gap:5px;padding:8px;border-radius:12px;background:rgba(5,9,22,.97);border:1px solid rgba(77,163,255,.6);box-shadow:0 8px 26px rgba(0,0,0,.55);z-index:45;min-width:170px}" +
+    ".kj-testgps-menu.on{display:flex}" +
+    ".kj-testgps-menu .kj-testgps-title{font-size:11px;color:rgba(210,224,255,.75);padding:0 2px 2px}";
+
+  var st = document.createElement("style");
+  st.textContent = CSS;
+  document.head.appendChild(st);
+
+  function phoneSheetMode() {
+    var w = window.innerWidth, h = window.innerHeight;
+    if (w >= 960) return false;                 // desktop / iPad landscape: side panel
+    if (w >= 700 && h >= 900) return false;     // iPad portrait: summary already visible under the map
+    return true;                                // iPhone portrait & landscape
+  }
+
+  var panel = null, backdrop, bar, reopen, minimized = false, open = false, lastPinKey = null;
+
+  function findPanel() {
+    var vp = document.querySelector("[data-map-viewport]");
+    if (!vp || !vp.parentElement) return null;
+    var p = vp.parentElement.lastElementChild;
+    return p && p !== vp ? p : null;
+  }
+  function pinNav() { return panel ? panel.querySelector("[data-pin-nav]") : null; }
+  function closeButton() {
+    if (!panel) return null;
+    var btns = panel.querySelectorAll("button");
+    for (var i = 0; i < btns.length; i++) if ((btns[i].textContent || "").trim() === "\u00D7") return btns[i];
+    return null;
+  }
+
+  function buildChrome() {
+    backdrop = document.createElement("div");
+    backdrop.className = "kj-sheet-backdrop";
+    backdrop.setAttribute("data-pin-sheet-backdrop", "true");
+    backdrop.addEventListener("click", function () { closeSheet(); });
+    backdrop.addEventListener("touchstart", function (e) { e.preventDefault(); closeSheet(); }, { passive: false });
+    document.body.appendChild(backdrop);
+
+    bar = document.createElement("div");
+    bar.className = "kj-sheet-bar";
+    bar.setAttribute("data-pin-sheet-bar", "true");
+    var back = document.createElement("button");
+    back.type = "button"; back.textContent = "\u2039 Back to Map"; back.setAttribute("aria-label", "Back to Map");
+    back.addEventListener("click", function () { closeSheet(); });
+    var x = document.createElement("button");
+    x.type = "button"; x.className = "kj-sheet-close"; x.textContent = "\u2715 Close"; x.setAttribute("aria-label", "Close summary");
+    x.addEventListener("click", function () { closeSheet(); });
+    bar.appendChild(back); bar.appendChild(x);
+    document.body.appendChild(bar);
+
+    reopen = document.createElement("button");
+    reopen.type = "button";
+    reopen.className = "kj-sheet-reopen";
+    reopen.textContent = "\u25B2 Show pin summary";
+    reopen.addEventListener("click", function () { minimized = false; sync(); });
+    document.body.appendChild(reopen);
+
+    // swipe down on the sheet (when scrolled to top) closes it
+    var sy = null, sx = null;
+    document.addEventListener("touchstart", function (e) {
+      if (!open || minimized || !panel || !panel.contains(e.target) || e.touches.length !== 1) { sy = null; return; }
+      sy = e.touches[0].clientY; sx = e.touches[0].clientX;
+    }, { passive: true });
+    document.addEventListener("touchend", function (e) {
+      if (sy == null || !open) return;
+      var t = e.changedTouches[0];
+      var dy = t.clientY - sy, dx = Math.abs(t.clientX - sx);
+      sy = null;
+      if (dy > 70 && dx < 60 && panel.scrollTop <= 0) closeSheet();
+    }, { passive: true });
+
+    // Show Walk Route from the sheet: tuck the sheet away so the route + banner are visible
+    document.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest ? e.target.closest("button.kjgps-nav-walk") : null;
+      if (!b || !open || !phoneSheetMode()) return;
+      minimized = true;
+      setTimeout(sync, 0);
+    }, true);
+  }
+
+  function closeSheet() {
+    var c = closeButton();
+    minimized = false;
+    if (c) c.click();
+    else sync();
+  }
+
+  function placeBar() {
+    if (!panel) return;
+    // use the sheet height, not its rect: the rect is mid-transition right after un-minimizing
+    var h = panel.offsetHeight;
+    bar.style.top = Math.max(0, Math.round(window.innerHeight - h)) + "px";
+  }
+
+  function placeReopen() {
+    var banner = document.querySelector("[data-walk-route-banner]");
+    if (banner && banner.style.display !== "none" && banner.offsetHeight) {
+      var br = banner.getBoundingClientRect();
+      reopen.style.bottom = Math.round(window.innerHeight - br.top + 10) + "px";
+    } else {
+      reopen.style.bottom = "";
+    }
+  }
+
+  function sync() {
+    if (!panel || !panel.isConnected) { panel = findPanel(); if (panel) panel.setAttribute("data-pin-summary-panel", "true"); }
+    if (!panel) return;
+    var nav = pinNav();
+    var key = nav ? nav.getAttribute("data-pin-nav") : null;
+    if (key !== lastPinKey) {
+      if (key) minimized = false;       // tapping a (new) pin always reopens the summary
+      lastPinKey = key;
+    }
+    var want = !!nav && phoneSheetMode();
+    if (!want) minimized = false;
+    open = want;
+    panel.classList.toggle("kj-mobile-pin-sheet", want);
+    panel.classList.toggle("kj-sheet-min", want && minimized);
+    if (want && !panel.querySelector(".kj-sheet-handle")) {
+      var h = document.createElement("div");
+      h.className = "kj-sheet-handle";
+      panel.appendChild(h);
+    }
+    backdrop.classList.toggle("on", want && !minimized);
+    bar.classList.toggle("on", want && !minimized);
+    reopen.classList.toggle("on", want && minimized);
+    if (want && !minimized) { placeBar(); }
+    if (want && minimized) placeReopen();
+    document.body.classList.toggle("kj-pin-sheet-open", want && !minimized);
+  }
+
+  var queued = false;
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function () { queued = false; sync(); });
+  }
+
+  function start() {
+    buildChrome();
+    panel = findPanel();
+    if (panel) panel.setAttribute("data-pin-summary-panel", "true");
+    var mo = new MutationObserver(schedule);
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-pin-nav"] });
+    var lastW = window.innerWidth, lastH = window.innerHeight;
+    window.addEventListener("resize", function () {
+      // ignore resize events that do not change whole-pixel viewport size (iPad URL-bar / canvas noise)
+      if (window.innerWidth === lastW && window.innerHeight === lastH) { if (open) { placeBar(); placeReopen(); } return; }
+      lastW = window.innerWidth; lastH = window.innerHeight;
+      schedule();
+    });
+    window.addEventListener("orientationchange", function () { setTimeout(schedule, 250); });
+    sync();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
 </script>
 </body>
 </html>

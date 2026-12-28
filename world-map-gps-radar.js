@@ -60,8 +60,13 @@
   ];
   var DEMO = {
     seoul: { lat: 37.5636, lng: 126.9850, acc: 18, label: "Myeongdong, Seoul" },
+    osaka: { lat: 34.6687, lng: 135.5013, acc: 18, label: "Dotonbori / Namba, Osaka" },
+    kyoto: { lat: 35.0038, lng: 135.7715, acc: 18, label: "Gion-Shijo Bridge, Kyoto" },
+    fuji: { lat: 35.4668243, lng: 138.8135153, acc: 20, label: "Bessho SASA, Mt. Fuji" },
     tokyo: { lat: 35.6938, lng: 139.7036, acc: 22, label: "Shinjuku, Tokyo" }
   };
+  var DEMO_ORDER = ["seoul", "osaka", "kyoto", "fuji", "tokyo"];
+  var DEMO_SHORT = { seoul: "Seoul", osaka: "Osaka", kyoto: "Kyoto", fuji: "Mt. Fuji", tokyo: "Tokyo" };
 
   // ---------------------------------------------------------------- utils
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -593,6 +598,28 @@
     crewBtn.onclick = function () { toggleCrewPanel(); };
     row.appendChild(crewBtn); ui.crewBtn = crewBtn;
 
+    // Test GPS presets (Seoul / Osaka / Kyoto / Mt. Fuji / Tokyo)
+    var testWrap = el("div", { "class": "kjgps" }, "position:relative;display:inline-flex");
+    var testBtn = el("button", { type: "button", "class": "kjgps-btn", text: "🧪 Test GPS", "aria-label": "Test GPS", "aria-expanded": "false", "data-test-gps": "true" });
+    var testMenu = el("div", { "class": "kjgps-testgps-menu", "data-test-gps-menu": "true", role: "menu" });
+    testMenu.style.cssText = "position:absolute;left:0;bottom:calc(100% + 6px);display:none;flex-direction:column;gap:5px;padding:8px;border-radius:12px;background:rgba(5,9,22,.97);border:1px solid rgba(77,163,255,.6);box-shadow:0 8px 26px rgba(0,0,0,.55);z-index:45;min-width:176px";
+    testMenu.appendChild(el("div", { text: "Drop a test blue dot in:" }, "font-size:11px;color:rgba(210,224,255,.75);padding:0 2px 2px"));
+    DEMO_ORDER.forEach(function (id) {
+      var b = el("button", { type: "button", "class": "kjgps-btn sm", text: "📍 " + DEMO_SHORT[id], "data-test-gps-city": id, role: "menuitem" });
+      b.style.textAlign = "left";
+      b.onclick = function () { testMenu.style.display = "none"; testBtn.setAttribute("aria-expanded", "false"); setDemo(id); };
+      testMenu.appendChild(b);
+    });
+    testBtn.onclick = function () {
+      var openNow = testMenu.style.display === "flex";
+      testMenu.style.display = openNow ? "none" : "flex";
+      testBtn.setAttribute("aria-expanded", openNow ? "false" : "true");
+    };
+    testWrap.appendChild(testMenu);
+    testWrap.appendChild(testBtn);
+    row.appendChild(testWrap);
+    ui.testBtn = testBtn;
+
     // crew panel
     var panel = el("div", { "class": "kjgps kjgps-panel", "data-crew-panel": "true" }, "display:none;left:10px;bottom:96px;width:300px;max-width:calc(100% - 20px);max-height:calc(100% - 120px);overflow:auto");
     panel.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
@@ -642,10 +669,9 @@
     ui.readout.style.display = "none";
   }
   function demoActions() {
-    return [
-      { label: "Test GPS in Seoul", fn: function () { setDemo("seoul"); } },
-      { label: "Test GPS in Tokyo", fn: function () { setDemo("tokyo"); } }
-    ];
+    return DEMO_ORDER.map(function (id) {
+      return { label: "Test GPS in " + DEMO_SHORT[id], fn: function () { setDemo(id); } };
+    });
   }
   function setDemo(which) {
     var d = DEMO[which];
@@ -1335,3 +1361,4 @@
     else mount();
   }
 })();
+
