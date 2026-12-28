@@ -508,8 +508,16 @@
     ".kjgps-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}" +
     ".kjgps-marker{position:absolute;left:0;top:0;pointer-events:none;z-index:9;will-change:transform}" +
     ".kjgps-label{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);white-space:nowrap;padding:2px 7px;border-radius:7px;background:rgba(7,10,26,.92);font-size:10.5px;font-weight:700;box-shadow:0 0 10px rgba(0,0,0,.4)}" +
-    ".kjgps-nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}" +
-    ".kjgps-nav a{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:4px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:#151b30;color:#EEF4FF;font-size:12px;font-weight:600;text-decoration:none;touch-action:manipulation}" +
+    ".kjgps-nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px;width:100%;max-width:100%;min-width:0;box-sizing:border-box}" +
+    ".kjgps-nav a{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:1 1 auto;min-height:44px;max-width:100%;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#EEF4FF;font-size:12.5px;font-weight:700;line-height:1.2;text-align:center;text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-sizing:border-box}" +
+    ".kjgps-nav a.kjgps-nav-primary{background:rgba(56,242,255,.14);border-color:rgba(56,242,255,.65);color:#8CF6FF}" +
+    ".kjgps-nav a.naver{background:rgba(3,199,90,.16);border-color:rgba(52,224,128,.65);color:#8CF5B8}" +
+    ".kjgps-nav a.kjgps-nav-web{flex:0 0 auto;min-width:44px;padding:6px 10px;font-size:11.5px}" +
+    ".kjgps-nav a.kjgps-nav-attention{border-color:#8CF6FF;background:rgba(56,242,255,.2)}" +
+    ".kjgps-nav a:hover,.kjgps-nav a:active{background:rgba(140,246,255,.22)}" +
+    ".kjgps-nav a:focus-visible{outline:2px solid #fff;outline-offset:2px}" +
+    ".kjgps-crew-nav{margin-top:7px}" +
+    ".kjgps-crew-nav a{padding-left:8px;padding-right:8px;font-size:11.5px}" +
     ".kjgps-crew-item{display:flex;align-items:center;gap:8px;padding:6px 4px;border-top:1px solid rgba(255,255,255,.08)}" +
     ".kjgps-dot{width:11px;height:11px;border-radius:50%;flex:none;border:2px solid #fff}" +
     "@keyframes kjgpsPulse{0%{transform:translate(-50%,-50%) scale(.4);opacity:.9}100%{transform:translate(-50%,-50%) scale(2.4);opacity:0}}";
@@ -682,28 +690,79 @@
   }
 
   // ---------------------------------------------------------------- navigation links
-  function appleMapsUrl(lat, lng) { return "https://maps.apple.com/?daddr=" + lat + "," + lng + "&dirflg=w"; }
+  function appleMapsUrl(lat, lng, name) {
+    return "https://maps.apple.com/?daddr=" + lat + "," + lng + "&dirflg=w" + (name ? "&q=" + encodeURIComponent(name) : "");
+  }
   function googleMapsUrl(lat, lng, mode) { return "https://www.google.com/maps/dir/?api=1&destination=" + lat + "," + lng + "&travelmode=" + (mode || "transit"); }
-  function navButtons(lat, lng, name) {
-    var wrap = el("div", { "class": "kjgps kjgps-nav", "data-gps-nav": "true" });
-    var a = el("a", { href: appleMapsUrl(lat, lng), target: "_blank", rel: "noopener noreferrer", text: " Apple Maps" });
-    var g = el("a", { href: googleMapsUrl(lat, lng), target: "_blank", rel: "noopener noreferrer", text: "🚇 Google Maps" });
-    if (name) { a.title = "Walking directions to " + name + " in Apple Maps"; g.title = "Transit directions to " + name + " in Google Maps"; }
-    wrap.appendChild(a); wrap.appendChild(g);
+  function isMobileMapDevice() {
+    var ua = navigator.userAgent || "";
+    return /Android|iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+  function navButtons(lat, lng, name, city) {
+    name = String(name || "Destination");
+    if (!city) city = nearestCity(lat, lng).city.id;
+    var seoul = city === "seoul";
+    var mobile = isMobileMapDevice();
+    var wrap = el("div", { "class": "kjgps kjgps-nav", "data-gps-nav": "true", role: "group", "aria-label": "Navigate to " + name });
+    function link(href, text, kind, external) {
+      var attrs = { href: href, text: text, "class": "kjgps-nav-" + kind };
+      if (external) { attrs.target = "_blank"; attrs.rel = "noopener"; }
+      var a = el("a", attrs);
+      wrap.appendChild(a);
+      return a;
+    }
+    if (seoul) {
+      var webUrl = "https://map.naver.com/p/search/" + encodeURIComponent(name);
+      var appUrl = "nmap://route/walk?dlat=" + lat + "&dlng=" + lng + "&dname=" + encodeURIComponent(name) + "&appname=korea-japan-3d-map";
+      var primary = link(mobile ? appUrl : webUrl, "Walk in Naver Map", "primary naver", !mobile);
+      primary.title = "Walking directions to " + name + " in Naver Map";
+      var web = null;
+      if (mobile) {
+        web = link(webUrl, "Web", "web", true);
+        web.title = "Open " + name + " on Naver Map website";
+        web.setAttribute("aria-label", "Open " + name + " on Naver Map website");
+        primary.addEventListener("click", function (e) {
+          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          var left = false;
+          function changed() { if (document.hidden) left = true; }
+          function leave() { left = true; }
+          document.addEventListener("visibilitychange", changed);
+          window.addEventListener("pagehide", leave);
+          window.addEventListener("blur", leave);
+          setTimeout(function () {
+            document.removeEventListener("visibilitychange", changed);
+            window.removeEventListener("pagehide", leave);
+            window.removeEventListener("blur", leave);
+            if (!left && !document.hidden && wrap.isConnected) web.classList.add("kjgps-nav-attention");
+          }, 1200);
+        });
+      }
+    } else {
+      var apple = link(appleMapsUrl(lat, lng, name), "Apple Maps", "primary apple", true);
+      apple.title = "Walking directions to " + name + " in Apple Maps";
+    }
+    var g = link(googleMapsUrl(lat, lng, seoul ? "transit" : "walking"), "Google Maps", "secondary", true);
+    g.title = (seoul ? "Transit" : "Walking") + " directions to " + name + " in Google Maps";
+    ["click", "dblclick", "auxclick", "pointerdown", "pointerup", "pointermove", "mousedown", "mouseup", "mousemove", "touchstart", "touchmove", "touchend", "wheel", "keydown"].forEach(function (type) {
+      wrap.addEventListener(type, function (e) { e.stopPropagation(); });
+    });
     return wrap;
   }
   function injectNavLinks() {
-    var venues = loadVenues();
-    var zoomBtns = $all("button").filter(function (b) { return (b.textContent || "").trim() === "Zoom to pin"; });
-    zoomBtns.forEach(function (zb) {
-      var card = zb.parentElement;
-      if (!card || card.querySelector("[data-gps-nav]")) return;
-      // venue name: the 17px title div in the card
-      var title = null;
-      $all("div", card).some(function (d) { if (d.style.fontSize === "17px") { title = d.textContent.trim(); return true; } return false; });
-      var v = title && venues[title];
-      if (!v) return;
-      card.insertBefore(navButtons(v.lat, v.lng, v.name), zb);
+    $all("[data-nav-rendered]").forEach(function (slot) {
+      if (slot.hasAttribute("data-pin-nav")) return;
+      $all("[data-gps-nav]", slot).forEach(function (n) { n.remove(); });
+      slot.removeAttribute("data-nav-rendered");
+    });
+    $all("[data-pin-nav]").forEach(function (slot) {
+      var raw = slot.getAttribute("data-pin-nav");
+      if (slot.getAttribute("data-nav-rendered") === raw && slot.querySelector("[data-gps-nav]")) return;
+      var v;
+      try { v = JSON.parse(raw); } catch (e) { return; }
+      if (!v || !isFinite(v.lat) || !isFinite(v.lng)) return;
+      slot.textContent = "";
+      slot.appendChild(navButtons(v.lat, v.lng, v.name, v.city));
+      slot.setAttribute("data-nav-rendered", raw);
     });
   }
 
@@ -819,6 +878,12 @@
       info.innerHTML = "<div style='font-weight:700'>" + esc(c.name) + (id === state.myId ? " (you)" : "") + " <span style='font-weight:500;opacity:.75'>· " + esc(fmtAgo(c.ts)) + "</span></div>" +
         (c.note ? "<div style='opacity:.85'>" + esc(c.note) + "</div>" : "") +
         "<div style='opacity:.65;font-size:11px'>" + esc(nearestCity(c.lat, c.lng).city.label + " area" + dist) + "</div>";
+      if (id !== state.myId && typeof c.lat === "number" && typeof c.lng === "number" && isFinite(c.lat) && isFinite(c.lng)) {
+        var korea = c.lat >= 33 && c.lat <= 38.7 && c.lng >= 124.5 && c.lng <= 129.7;
+        var crewNav = navButtons(c.lat, c.lng, c.name, korea ? "seoul" : "other");
+        crewNav.classList.add("kjgps-crew-nav");
+        info.appendChild(crewNav);
+      }
       item.appendChild(info);
       var fly = el("button", { type: "button", "class": "kjgps-btn sm", text: "Fly", "aria-label": "Fly to " + c.name });
       fly.onclick = function () {
@@ -1070,7 +1135,7 @@
     else if (savedPass && state.name) { joinCrew(); }
     injectNavLinks();
     var mo = new MutationObserver(function () { injectNavLinks(); });
-    mo.observe(document.body, { childList: true, subtree: true });
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-pin-nav"] });
     setInterval(function () { renderCrewList(); updateReadout(); }, 30000);
     requestAnimationFrame(loop);
   }
