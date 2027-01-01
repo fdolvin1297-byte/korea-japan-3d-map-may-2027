@@ -10,6 +10,7 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
   const STORAGE_KEY = "kj_tour_guide_v1";
   const VRM_URL = "assets/guide/18.vrm";
   const GREETING = "Hey babe, it's 18. Tap a pin... I'll tell you everything. Don't make me wait.";
+  const POUT = "Hello? You forgot about me already?";
 
   function loadSettings() {
     try {
@@ -384,10 +385,47 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     guard.position.set(0, 0.014, -0.014);
     ppk.add(guard);
 
+    group.userData.ppk = ppk;
     return group;
   }
 
-  // Speech & Lip-sync controller
+  function createPpkPistol() {
+    const gunmetalMat = new THREE.MeshStandardMaterial({ color: 0x3b404e, roughness: 0.32, metalness: 0.85 });
+    const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x15171d, roughness: 0.45, metalness: 0.78 });
+    const gripMat = new THREE.MeshStandardMaterial({ color: 0x5c3724, roughness: 0.62, metalness: 0.1 });
+    const ppk = new THREE.Group();
+    ppk.name = "WaltherPPKHand";
+    const slide = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.092, 0.025), gunmetalMat);
+    slide.position.set(0, -0.008, 0.002);
+    ppk.add(slide);
+    const slideTop = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.09, 10), gunmetalMat);
+    slideTop.position.set(0, -0.008, 0.012);
+    ppk.add(slideTop);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.018, 10), darkMetalMat);
+    barrel.position.set(0, -0.056, 0.006);
+    ppk.add(barrel);
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.017, 0.058, 0.028), gripMat);
+    grip.position.set(0, 0.044, -0.02);
+    grip.rotation.x = 0.34;
+    ppk.add(grip);
+    const magRest = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.012, 0.032), darkMetalMat);
+    magRest.position.set(0, 0.072, -0.031);
+    magRest.rotation.x = 0.34;
+    ppk.add(magRest);
+    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.011, 0.0024, 6, 12), darkMetalMat);
+    guard.rotation.y = Math.PI / 2;
+    guard.position.set(0, 0.014, -0.014);
+    ppk.add(guard);
+    ppk.scale.setScalar(1.15);
+    return ppk;
+  }
+
+  // Speech & Lip-sync controller.
+  // Primary: pre-recorded Kokoro neural-voice clips (assets/guide/voice/*.mp3, see manifest.json),
+  // played through Web Audio with real-time amplitude lip-sync.
+  // Fallback: browser speechSynthesis, only if a clip is missing or cannot be decoded.
+  const VOICE_BASE = "assets/guide/voice/";
+
   const speech = {
     unlocked: false,
     speaking: false,
@@ -399,7 +437,21 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     bubbleHideTimer: null,
     pendingGreeting: false,
     lastSpokenText: "",
-    speakCount: 0
+    speakCount: 0,
+    // recorded-audio state
+    token: 0,
+    mode: null,            // "clip" | "tts" | null
+    ctx: null,
+    analyser: null,
+    gain: null,
+    sources: [],
+    manifest: null,
+    manifestPromise: null,
+    buffers: new Map(),
+    level: 0,
+    clipsPlayed: 0,
+    lastClips: [],
+    pending: null          // queued utterance while audio is locked (before first gesture)
   };
 
   function pickVoice() {
@@ -412,8 +464,8 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
       (list) => list.find((x) => /samantha.*(enhanced|premium)/i.test(x.name)),
       (list) => list.find((x) => /samantha/i.test(x.name)),
       (list) => list.find((x) => /(ava|zoe|allison|nicky|susan|victoria).*(enhanced|premium)/i.test(x.name)),
-      (list) => list.find((x) => /microsoft aria online (natural)/i.test(x.name)),
-      (list) => list.find((x) => /microsoft jenny online (natural)/i.test(x.name)),
+      (list) => list.find((x) => /microsoft aria online \(natural\)/i.test(x.name)),
+      (list) => list.find((x) => /microsoft jenny online \(natural\)/i.test(x.name)),
       (list) => list.find((x) => /google us english/i.test(x.name)),
       (list) => list.find((x) => /(aria|jenny|zira|ava|zoe|victoria|karen|moira|female)/i.test(x.name))
     ];
@@ -454,21 +506,156 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     }
   }
 
+  function hideBubbleLater(ms) {
+    clearTimeout(speech.bubbleHideTimer);
+    speech.bubbleHideTimer = setTimeout(() => {
+      if (!speech.speaking && ui.bubble) ui.bubble.classList.remove("on");
+    }, ms);
+  }
+
+  // ---- recorded clips -------------------------------------------------
+  function ensureAudioCtx() {
+    if (speech.ctx) return speech.ctx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try {
+      const ctx = new AC();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.35;
+      const gain = ctx.createGain();
+      gain.gain.value = state.muted ? 0 : 1;
+      analyser.connect(gain);
+      gain.connect(ctx.destination);
+      speech.ctx = ctx;
+      speech.analyser = analyser;
+      speech.gain = gain;
+      speech.timeData = new Uint8Array(analyser.fftSize);
+    } catch {
+      return null;
+    }
+    return speech.ctx;
+  }
+
+  function loadManifest() {
+    if (speech.manifestPromise) return speech.manifestPromise;
+    speech.manifestPromise = fetch(VOICE_BASE + "manifest.json", { cache: "force-cache" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((m) => { speech.manifest = m; return m; })
+      .catch(() => null);
+    return speech.manifestPromise;
+  }
+
+  function loadClip(file) {
+    if (speech.buffers.has(file)) return speech.buffers.get(file);
+    const ctx = ensureAudioCtx();
+    const p = fetch(VOICE_BASE + file)
+      .then((r) => { if (!r.ok) throw new Error("clip " + r.status); return r.arrayBuffer(); })
+      .then((ab) => new Promise((resolve, reject) => {
+        const ret = ctx.decodeAudioData(ab, resolve, reject);
+        if (ret && ret.then) ret.then(resolve, reject);
+      }))
+      .catch((e) => { speech.buffers.delete(file); throw e; });
+    speech.buffers.set(file, p);
+    return p;
+  }
+
+  function stopClips() {
+    for (const src of speech.sources) {
+      try { src.onended = null; src.stop(); } catch {}
+      try { src.disconnect(); } catch {}
+    }
+    speech.sources = [];
+    speech.level = 0;
+  }
+
   function stopSpeaking(keepBubble) {
+    speech.token++;
     clearTimeout(speech.fallbackEndTimer);
+    stopClips();
     speech.speaking = false;
+    speech.mode = null;
     speech.vowelStrength = 0;
+    speech.pending = null;
     try {
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     } catch {}
-    if (!keepBubble && ui.bubble) {
-      clearTimeout(speech.bubbleHideTimer);
-      speech.bubbleHideTimer = setTimeout(() => {
-        if (!speech.speaking) ui.bubble.classList.remove("on");
-      }, 2400);
+    if (!keepBubble && ui.bubble) hideBubbleLater(2400);
+  }
+
+  function finishSpeech(token) {
+    if (token !== speech.token) return;
+    const wasPin = speech.currentKind === "pin";
+    speech.currentKind = null;
+    clearTimeout(speech.fallbackEndTimer);
+    stopClips();
+    speech.speaking = false;
+    speech.mode = null;
+    speech.vowelStrength = 0;
+    hideBubbleLater(3200);
+    if (wasPin && state.visible && !state.minimized && gl.loaded) {
+      anim.pinsFinished++;
+      // Tasteful occasional PPK twirl flourish (~every 2nd/3rd pin)
+      if (anim.pinsFinished % 2 === 0) {
+        triggerPpkTwirl();
+      }
     }
   }
 
+  // keys: manifest clip keys to play in order, e.g. ["lead2", "pin:marque"]
+  async function playClips(keys, token, fallbackText) {
+    const manifest = await loadManifest();
+    if (token !== speech.token) return;
+    const ctx = ensureAudioCtx();
+    if (!manifest || !ctx) return speakTTS(fallbackText, token);
+    const files = [];
+    for (const k of keys) {
+      const key = manifest.pins && manifest.pins[k] ? manifest.pins[k] : k;
+      const clip = manifest.clips && manifest.clips[key];
+      if (!clip) {
+        if (String(k).indexOf("lead") === 0) continue; // lead-in optional
+        return speakTTS(fallbackText, token);
+      }
+      files.push(clip.file);
+    }
+    if (!files.length) return speakTTS(fallbackText, token);
+    let buffers;
+    try {
+      buffers = await Promise.all(files.map(loadClip));
+    } catch {
+      if (token === speech.token) speakTTS(fallbackText, token);
+      return;
+    }
+    if (token !== speech.token) return;
+    if (ctx.state !== "running") {
+      try { await ctx.resume(); } catch {}
+    }
+    if (token !== speech.token) return;
+    if (ctx.state !== "running") {
+      // Still locked (no user gesture yet): keep caption + gentle mouth motion, play on first gesture.
+      speech.pending = { keys, fallbackText, token };
+      const estMs = buffers.reduce((a, b) => a + b.duration, 0) * 1000 + 400;
+      clearTimeout(speech.fallbackEndTimer);
+      speech.fallbackEndTimer = setTimeout(() => finishSpeech(token), estMs);
+      return;
+    }
+    clearTimeout(speech.fallbackEndTimer);
+    speech.mode = "clip";
+    speech.lastClips = files.slice();
+    let when = ctx.currentTime + 0.03;
+    buffers.forEach((buf, i) => {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(speech.analyser);
+      if (i === buffers.length - 1) src.onended = () => finishSpeech(token);
+      src.start(when);
+      when += buf.duration + 0.18;
+      speech.sources.push(src);
+      speech.clipsPlayed++;
+    });
+  }
+
+  // opts: { wave, clips: [manifest keys] }
   function speak(text, opts = {}) {
     if (!text) return;
     const clean = text.replace(/\s+/g, " ").trim();
@@ -477,33 +664,33 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     speech.speakCount++;
 
     stopSpeaking(true);
+    const token = speech.token;
 
-    // Show speech bubble caption (trimmed if very long)
-    const caption = clean.length > 210 ? clean.slice(0, 207) + "…" : clean;
+    const caption = clean.length > 210 ? clean.slice(0, 207) + "\u2026" : clean;
     showBubble(caption, 0);
-
     if (opts.wave) triggerWave(2.6);
 
-    // Always animate mouth for caption duration even if speechSynthesis is silent (e.g. headless / muted iOS pre-gesture)
-    const estMs = Math.max(2200, Math.min(14000, clean.length * 64));
     speech.speaking = true;
+    speech.currentKind = opts.kind || null;
     speech.targetVowel = "aa";
-    speech.vowelStrength = 0.72;
+    anim.lastInteractionAt = Date.now();
+    speech.vowelStrength = 0.5;
 
-    const endSpeech = () => {
-      clearTimeout(speech.fallbackEndTimer);
-      speech.speaking = false;
-      speech.vowelStrength = 0;
-      clearTimeout(speech.bubbleHideTimer);
-      speech.bubbleHideTimer = setTimeout(() => {
-        if (!speech.speaking && ui.bubble) ui.bubble.classList.remove("on");
-      }, 3200);
-    };
+    if (opts.clips && opts.clips.length) {
+      speech.mode = "clip";
+      playClips(opts.clips, token, clean);
+      return;
+    }
+    speakTTS(clean, token);
+  }
 
-    speech.fallbackEndTimer = setTimeout(endSpeech, estMs);
-
+  function speakTTS(clean, token) {
+    if (token !== speech.token) return;
+    speech.mode = "tts";
+    const estMs = Math.max(2200, Math.min(14000, clean.length * 64));
+    clearTimeout(speech.fallbackEndTimer);
+    speech.fallbackEndTimer = setTimeout(() => finishSpeech(token), estMs);
     if (state.muted || !("speechSynthesis" in window)) return;
-
     try {
       const utt = new SpeechSynthesisUtterance(clean);
       const voice = speech.voice || pickVoice();
@@ -517,16 +704,25 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
         speech.targetVowel = vowelForWord(slice);
         speech.vowelStrength = 0.65 + Math.random() * 0.3;
       };
-      utt.onend = endSpeech;
-      utt.onerror = () => {
-        // Keep procedural mouth animation running until fallback timer finishes
-      };
+      utt.onend = () => finishSpeech(token);
       window.speechSynthesis.speak(utt);
     } catch {}
   }
 
-  // Unlock iOS speechSynthesis on first user interaction
+  // Unlock audio on first user interaction (required by iOS Safari)
   function unlockSpeech() {
+    const ctx = ensureAudioCtx();
+    if (ctx && ctx.state !== "running") {
+      try {
+        ctx.resume();
+        // iOS: play a silent buffer inside the gesture to fully unlock
+        const b = ctx.createBuffer(1, 1, 22050);
+        const s = ctx.createBufferSource();
+        s.buffer = b;
+        s.connect(ctx.destination);
+        s.start(0);
+      } catch {}
+    }
     if (speech.unlocked) return;
     speech.unlocked = true;
     try {
@@ -536,13 +732,14 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
         window.speechSynthesis.speak(u);
       }
     } catch {}
-    if (speech.pendingGreeting && state.visible && !state.muted) {
-      speech.pendingGreeting = false;
-      speak(GREETING, { wave: true });
+    if (speech.pending && speech.pending.token === speech.token && state.visible) {
+      const p = speech.pending;
+      speech.pending = null;
+      playClips(p.keys, p.token, p.fallbackText);
     }
   }
-  ["pointerdown", "touchstart", "click"].forEach((evt) => {
-    window.addEventListener(evt, unlockSpeech, { once: true, passive: true, capture: true });
+  ["pointerdown", "touchstart", "touchend", "click", "keydown"].forEach((evt) => {
+    window.addEventListener(evt, unlockSpeech, { passive: true, capture: true });
   });
 
   // UI refs
@@ -697,7 +894,8 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     muteBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       state.muted = !state.muted;
-      if (state.muted) stopSpeaking(true);
+      if (speech.gain) speech.gain.gain.value = state.muted ? 0 : 1;
+      if (state.muted) { try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch {} }
       applyVisibilityAndState();
     });
     btns.appendChild(muteBtn);
@@ -717,7 +915,7 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     stage.className = "kjg-stage";
     stage.title = "Tap 18 to say hi";
     stage.addEventListener("click", () => {
-      if (gl.loaded) speak(GREETING, { wave: true });
+      if (gl.loaded) speak(GREETING, { wave: true, clips: ["greeting"] });
     });
     card.appendChild(stage);
 
@@ -758,7 +956,8 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
       const h = ui.stage.clientHeight || 292;
 
       const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const isMobile = window.innerWidth <= 720;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
       renderer.setSize(w, h, false);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -806,7 +1005,7 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
           }
 
           VRMUtils.removeUnnecessaryVertices(gltf.scene);
-          VRMUtils.removeUnnecessaryJoints(gltf.scene);
+          VRMUtils.combineSkeletons(gltf.scene);
           VRMUtils.rotateVRM0(vrm);
 
           vrm.scene.traverse((obj) => {
@@ -844,14 +1043,32 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
             vrm.lookAt.target = camera;
           }
 
+          if (hipsNode) {
+            gl.baseHipY = hipsNode.position.y;
+          }
+
           // Attach Walther PPK in thigh holster to right upper leg bone
           if (thighNode) {
             const holster = createPpkHolster();
-            // Position slightly down the right upper thigh
             holster.position.set(0.0, -0.11, 0.0);
             thighNode.add(holster);
             gl.holster = holster;
+            gl.holsteredPpk = holster.userData.ppk || null;
           }
+
+          // Attach matching PPK prop to right hand (hidden until PPK twirl flourish)
+          const rHandRaw = vrm.humanoid?.getRawBoneNode("rightHand");
+          if (rHandRaw) {
+            const handPpk = createPpkPistol();
+            handPpk.position.set(-0.055, -0.015, 0.02);
+            handPpk.rotation.set(0.2, 0.3, Math.PI / 2);
+            handPpk.visible = false;
+            rHandRaw.add(handPpk);
+            gl.handPpk = handPpk;
+          }
+
+          // Confirm VRM spring bones (hair + bust) are active
+          gl.springBoneCount = vrm.springBoneManager ? vrm.springBoneManager.joints.size : 0;
 
           if (ui.status) ui.status.classList.add("done");
 
@@ -863,10 +1080,10 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
             gl.greeted = true;
             triggerWave(2.8);
             if (speech.unlocked) {
-              speak(GREETING, { wave: true });
+              speak(GREETING, { wave: true, clips: ["greeting"] });
             } else {
               // Show greeting bubble & animate mouth immediately; also queue voice if user taps soon
-              speak(GREETING, { wave: true });
+              speak(GREETING, { wave: true, clips: ["greeting"] });
               speech.pendingGreeting = false;
             }
           }
@@ -899,74 +1116,348 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     }
   }
 
-  function setBoneRot(vrm, name, x, y, z) {
+  // ---- Animation State Machine & Smooth Pose Blender ------------------
+  const IDLE_VARIANTS = ["bouncySway", "handOnHip", "fixHair", "checkNails"];
+  const TALK_GESTURES = ["pointToMap", "expressiveTalk", "hipPoint"];
+
+  const anim = {
+    idleVariant: "bouncySway",
+    nextIdleSwitch: 7.5,
+    talkGesture: "pointToMap",
+    nextTalkSwitch: 2.8,
+    reaction: null,        // null | "wave" | "barPeace" | "pout" | "ppkTwirl"
+    reactionTimer: 0,
+    reactionDuration: 0,
+    lastInteractionAt: Date.now(),
+    poutCooldownUntil: 0,
+    pinsFinished: 0,
+    twirlAngle: 0,
+    boneState: new Map()   // boneName -> { x, y, z }
+  };
+
+  function markInteraction() {
+    anim.lastInteractionAt = Date.now();
+  }
+  ["pointerdown", "touchstart", "click", "keydown"].forEach((ev) => {
+    window.addEventListener(ev, markInteraction, { passive: true, capture: true });
+  });
+
+  function startReaction(kind, duration) {
+    anim.reaction = kind;
+    anim.reactionTimer = duration;
+    anim.reactionDuration = duration;
+    if (kind === "ppkTwirl") anim.twirlAngle = 0;
+  }
+
+  function triggerBarReaction() {
+    startReaction("barPeace", 2.8);
+  }
+
+  function triggerPout() {
+    if (!state.visible || state.minimized || !gl.loaded) return;
+    anim.poutCooldownUntil = Date.now() + 95000;
+    anim.lastInteractionAt = Date.now();
+    startReaction("pout", 5.2);
+    speak(POUT, { wave: false, kind: "pout", clips: ["pout"] });
+  }
+
+  function triggerPpkTwirl() {
+    if (!gl.loaded) return;
+    startReaction("ppkTwirl", 2.3);
+  }
+
+  // Smooth exponential damping per humanoid bone so all state changes crossfade naturally
+  function lerpBone(vrm, name, tx, ty, tz, dt, speed = 8.5) {
     const n = vrm.humanoid?.getNormalizedBoneNode(name);
     if (!n) return;
-    n.rotation.set(x, y, z);
+    let cur = anim.boneState.get(name);
+    if (!cur) {
+      cur = { x: tx, y: ty, z: tz };
+      anim.boneState.set(name, cur);
+    } else {
+      const k = 1 - Math.exp(-speed * Math.max(dt, 0.001));
+      cur.x += (tx - cur.x) * k;
+      cur.y += (ty - cur.y) * k;
+      cur.z += (tz - cur.z) * k;
+    }
+    n.rotation.set(cur.x, cur.y, cur.z);
+  }
+
+  function setHandPose(vrm, side, mode, dt) {
+    // side: "right" | "left"; mode: "relaxed" | "peace" | "point" | "grip"
+    const s = side === "right" ? -1 : 1;
+    const fingers = ["Index", "Middle", "Ring", "Little"];
+    for (const f of fingers) {
+      let curl = 0.14;
+      let spread = 0;
+      if (mode === "peace") {
+        if (f === "Index") { curl = 0.02; spread = -0.16 * s; }
+        else if (f === "Middle") { curl = 0.02; spread = 0.16 * s; }
+        else { curl = 1.25; }
+      } else if (mode === "point") {
+        curl = f === "Index" ? 0.02 : 1.05;
+      } else if (mode === "grip") {
+        curl = f === "Index" ? 0.45 : 1.15;
+      }
+      lerpBone(vrm, side + f + "Proximal", 0, spread, curl * s * 0.7, dt, 12);
+      lerpBone(vrm, side + f + "Intermediate", 0, 0, curl * s * 0.85, dt, 12);
+      lerpBone(vrm, side + f + "Distal", 0, 0, curl * s * 0.55, dt, 12);
+    }
+    const thumbCurl = mode === "peace" ? 0.75 : (mode === "grip" ? 0.55 : 0.12);
+    lerpBone(vrm, side + "ThumbProximal", 0.15, thumbCurl * s * 0.5, thumbCurl * s * 0.35, dt, 12);
+    lerpBone(vrm, side + "ThumbIntermediate", 0, 0, thumbCurl * s * 0.4, dt, 12);
   }
 
   function applyPose(t, dt) {
     const vrm = gl.vrm;
     if (!vrm || !vrm.humanoid) return;
 
-    const breath = Math.sin(t * 2.1);
-    const sway = Math.sin(t * 0.95);
-
-    // Subtle body breathing & weight shift
-    setBoneRot(vrm, "spine", 0.02 + breath * 0.015, sway * 0.025, sway * 0.012);
-    setBoneRot(vrm, "chest", breath * 0.018, 0, 0);
-    setBoneRot(vrm, "hips", 0, sway * 0.02, -sway * 0.01);
-
-    // Subtle head idle + gentle nod when speaking
-    const speakNod = speech.speaking ? Math.sin(t * 6.5) * 0.028 : 0;
-    const headTilt = Math.sin(t * 0.7) * 0.035;
-    setBoneRot(vrm, "neck", speakNod * 0.4, Math.sin(t * 0.55) * 0.04, headTilt * 0.5);
-    setBoneRot(vrm, "head", -0.02 + speakNod, Math.sin(t * 0.45) * 0.05, headTilt);
-
-    // Relaxed arms down (VRM normalized: leftUpperArm z > 0 lowers arm, rightUpperArm z < 0 lowers arm)
-    setBoneRot(vrm, "leftShoulder", 0, 0, 0.04);
-    setBoneRot(vrm, "rightShoulder", 0, 0, -0.04);
-
-    // Left arm relaxed at side with slight hand-on-hip / casual bend
-    setBoneRot(vrm, "leftUpperArm", 0.08 + breath * 0.015, 0.06, 1.16 + sway * 0.02);
-    setBoneRot(vrm, "leftLowerArm", 0.05, 0.22, 0.14);
-    setBoneRot(vrm, "leftHand", 0, 0, -0.08);
-
-    // Right arm: wave animation when waveTimer > 0, otherwise relaxed near thigh holster!
+    // Legacy gl.waveTimer bridges cleanly into reaction="wave"
     if (gl.waveTimer > 0) {
-      gl.waveTimer = Math.max(0, gl.waveTimer - dt);
-      const blend = Math.min(1, gl.waveTimer / 0.35, (2.8 - gl.waveTimer + 0.35) / 0.35);
-      const w = Math.max(0, Math.min(1, blend));
-      const waveOsc = Math.sin(t * 10.5);
-
-      // Lerp from relaxed arm to cheerful wave (forearm UP!)
-      const rUpperX = THREE.MathUtils.lerp(0.06, -0.22, w);
-      const rUpperY = THREE.MathUtils.lerp(-0.06, 0.18, w);
-      const rUpperZ = THREE.MathUtils.lerp(-1.16, 0.28, w);
-      setBoneRot(vrm, "rightUpperArm", rUpperX, rUpperY, rUpperZ);
-
-      const rLowerX = THREE.MathUtils.lerp(0.05, 0.1, w);
-      const rLowerY = THREE.MathUtils.lerp(-0.18, 0.35, w);
-      const rLowerZ = THREE.MathUtils.lerp(-0.12, 1.48 + waveOsc * 0.28, w);
-      setBoneRot(vrm, "rightLowerArm", rLowerX, rLowerY, rLowerZ);
-
-      setBoneRot(vrm, "rightHand", 0, 0, THREE.MathUtils.lerp(0.06, waveOsc * 0.22, w));
-    } else {
-      setBoneRot(vrm, "rightUpperArm", 0.06 + breath * 0.015, -0.06, -1.16 - sway * 0.02);
-      setBoneRot(vrm, "rightLowerArm", 0.06, -0.2, -0.14);
-      setBoneRot(vrm, "rightHand", 0, 0, 0.08);
+      const dur = gl.waveTimer;
+      gl.waveTimer = 0;
+      startReaction("wave", dur);
     }
 
-    // Slight confident stance on legs so right thigh holster angles subtly toward viewer
-    setBoneRot(vrm, "rightUpperLeg", -0.02, -0.08, -0.03);
-    setBoneRot(vrm, "leftUpperLeg", 0.02, 0.06, 0.03);
+    // Check 90-second idle pout timer
+    if (
+      !speech.speaking &&
+      !anim.reaction &&
+      state.visible &&
+      !state.minimized &&
+      Date.now() - anim.lastInteractionAt >= 90000 &&
+      Date.now() >= anim.poutCooldownUntil
+    ) {
+      triggerPout();
+    }
+
+    // Advance reaction timer
+    if (anim.reaction) {
+      anim.reactionTimer = Math.max(0, anim.reactionTimer - dt);
+      if (anim.reactionTimer <= 0) {
+        anim.reaction = null;
+      }
+    }
+
+    // Cycle idle variations randomly every 6–12 seconds when idle
+    if (!speech.speaking && !anim.reaction) {
+      anim.nextIdleSwitch -= dt;
+      if (anim.nextIdleSwitch <= 0) {
+        const choices = IDLE_VARIANTS.filter((x) => x !== anim.idleVariant);
+        anim.idleVariant = choices[Math.floor(Math.random() * choices.length)];
+        anim.nextIdleSwitch = 6 + Math.random() * 6;
+      }
+    }
+
+    // Cycle talking gestures every ~2.4–3.8 seconds while speaking
+    if (speech.speaking && !anim.reaction) {
+      anim.nextTalkSwitch -= dt;
+      if (anim.nextTalkSwitch <= 0) {
+        const choices = TALK_GESTURES.filter((x) => x !== anim.talkGesture);
+        anim.talkGesture = choices[Math.floor(Math.random() * choices.length)];
+        anim.nextTalkSwitch = 2.4 + Math.random() * 1.4;
+      }
+    }
+
+    const breath = Math.sin(t * 2.15);
+    const sway = Math.sin(t * 1.05);
+    const bounce = Math.abs(Math.sin(t * 2.35));
+    const amp = speech.speaking ? Math.max(0.2, speech.level || 0.35) : 0;
+
+    // Gentle bouncier vertical hip rhythm to wake hair & bust spring bones naturally
+    const hipsNode = vrm.humanoid.getNormalizedBoneNode("hips");
+    if (hipsNode && typeof gl.baseHipY === "number") {
+      const bounceAmp = anim.reaction === "pout" ? 0.002 : (speech.speaking ? 0.007 + amp * 0.005 : (anim.idleVariant === "bouncySway" ? 0.01 : 0.005));
+      hipsNode.position.y = gl.baseHipY + bounce * bounceAmp;
+      hipsNode.position.x = sway * (anim.idleVariant === "handOnHip" ? 0.016 : 0.009);
+    }
+
+    // Default relaxed pose targets
+    let spine = [0.02 + breath * 0.016, sway * 0.03, sway * 0.015];
+    let chest = [breath * 0.022, 0, 0];
+    let hips = [0, sway * 0.025, -sway * 0.015];
+    let neck = [0, Math.sin(t * 0.6) * 0.04, Math.sin(t * 0.7) * 0.02];
+    let head = [-0.02, Math.sin(t * 0.5) * 0.05, Math.sin(t * 0.75) * 0.04];
+
+    let lShoulder = [0, 0, 0.04];
+    let rShoulder = [0, 0, -0.04];
+    let lUpper = [0.08 + breath * 0.015, 0.06, 1.15 + sway * 0.025];
+    let lLower = [0.05, 0.22, 0.14];
+    let lHand = [0, 0, -0.08];
+
+    let rUpper = [0.06 + breath * 0.015, -0.06, -1.15 - sway * 0.025];
+    let rLower = [0.06, -0.2, -0.14];
+    let rHand = [0, 0, 0.08];
+
+    let rLeg = [-0.02, -0.08, -0.03];
+    let lLeg = [0.02, 0.06, 0.03];
+
+    let rHandMode = "relaxed";
+    let lHandMode = "relaxed";
+    let showHandPpk = false;
+
+    // 1. Apply active reaction (highest priority)
+    if (anim.reaction === "wave") {
+      const waveOsc = Math.sin(t * 10.5);
+      rUpper = [-0.22, 0.18, 0.28];
+      rLower = [0.1, 0.35, 1.48 + waveOsc * 0.28];
+      rHand = [0, 0, waveOsc * 0.22];
+      head = [-0.03, 0.06, -0.08];
+    } else if (anim.reaction === "barPeace") {
+      // Wink + right-hand V peace sign beside cheek + playful hip pop
+      spine = [0.03, -0.08, -0.05];
+      hips = [0, 0.07, 0.05];
+      head = [-0.04, 0.08, -0.13];
+      rUpper = [-0.36, 0.28, 0.22];
+      rLower = [0.15, 0.48, 1.62 + Math.sin(t * 4.5) * 0.06];
+      rHand = [0.1, -0.22, -0.12];
+      lUpper = [0.12, 0.15, 0.85];
+      lLower = [0.22, 0.65, 0.92];
+      lHand = [0.15, 0, -0.25];
+      rHandMode = "peace";
+    } else if (anim.reaction === "pout") {
+      // Arms crossed over chest, hip popped, head turned slightly away
+      spine = [-0.03, 0.1, 0.03];
+      hips = [0, -0.08, -0.04];
+      head = [0.04, -0.22, 0.11];
+      lUpper = [-0.62, -0.78, 0.84];
+      lLower = [0.22, -1.25, 1.38];
+      lHand = [0.1, 0.2, 0];
+      rUpper = [-0.66, 0.78, -0.84];
+      rLower = [0.22, 1.28, -1.38];
+      rHand = [0.1, -0.2, 0];
+    } else if (anim.reaction === "ppkTwirl") {
+      // Brief tasteful Walther PPK twirl flourish in right hand!
+      const prog = 1 - anim.reactionTimer / Math.max(0.01, anim.reactionDuration);
+      if (prog < 0.22) {
+        // Quick reach to right thigh holster
+        rUpper = [0.14, -0.1, -1.05];
+        rLower = [0.15, -0.35, -0.35];
+      } else if (prog < 0.82) {
+        // Raise forearm and twirl PPK cleanly
+        showHandPpk = true;
+        anim.twirlAngle += dt * 16.5;
+        rUpper = [-0.36, 0.16, -0.52];
+        rLower = [0.18, 0.52, 1.62 + Math.sin(t * 7) * 0.06];
+        rHand = [0.08, -0.15, 0.12];
+        rHandMode = "grip";
+        head = [-0.03, -0.08, -0.07];
+        // Left hand on hip while twirling
+        lUpper = [0.12, 0.12, 0.82];
+        lLower = [0.22, 0.62, 0.95];
+      } else {
+        // Smoothly re-holster
+        rUpper = [0.14, -0.1, -1.05];
+        rLower = [0.15, -0.35, -0.35];
+      }
+    } else if (speech.speaking) {
+      // 2. Expressive talking gestures while audio plays
+      const nod = Math.sin(t * 6.2) * (0.025 + amp * 0.035);
+      const gest = Math.sin(t * 3.8) * (0.08 + amp * 0.12);
+      neck = [nod * 0.45, Math.sin(t * 1.1) * 0.05, Math.sin(t * 0.9) * 0.03];
+      head = [-0.02 + nod, Math.sin(t * 0.95) * 0.07, Math.sin(t * 1.1) * 0.05];
+
+      if (anim.talkGesture === "pointToMap") {
+        // Point off-panel toward the 3D map (her left = viewer's right!)
+        spine = [0.03, -0.09, -0.03];
+        lUpper = [-0.34, 0.18, 0.12 + gest * 0.3];
+        lLower = [0.08, 0.32, -0.28 + gest * 0.25];
+        lHand = [0, 0.15, -0.1];
+        lHandMode = "point";
+        rUpper = [0.1, -0.08, -0.92];
+        rLower = [0.18, -0.45, -0.68];
+      } else if (anim.talkGesture === "expressiveTalk") {
+        // Rhythmic two-handed conversational gestures synced to audio amplitude
+        lUpper = [-0.36, 0.12, 0.92 - amp * 0.12];
+        lLower = [0.15, 0.72 + gest, 0.78 + amp * 0.18];
+        lHand = [0.1, 0.1, -0.15 + gest * 0.5];
+        rUpper = [-0.34, -0.12, -0.92 + amp * 0.12];
+        rLower = [0.15, -0.72 - gest, -0.78 - amp * 0.18];
+        rHand = [0.1, -0.1, 0.15 - gest * 0.5];
+      } else {
+        // hipPoint: right hand on hip, left hand gesturing toward map
+        spine = [0.03, -0.07, 0.03];
+        rUpper = [0.12, -0.14, -0.82];
+        rLower = [0.22, -0.62, -0.95];
+        lUpper = [-0.42, 0.18, 0.65 + gest * 0.5];
+        lLower = [0.12, 0.58 + gest * 0.6, 0.55 + amp * 0.2];
+        lHand = [0.08, 0.12, -0.12];
+      }
+    } else {
+      // 3. Idle variations (cycling every 6–12 seconds)
+      if (anim.idleVariant === "handOnHip") {
+        spine = [0.02 + breath * 0.015, -0.07, -0.04];
+        hips = [0, 0.08, 0.055];
+        head = [-0.03, 0.07, -0.08];
+        lUpper = [0.12, 0.14, 0.82];
+        lLower = [0.22, 0.66, 0.98];
+        lHand = [0.15, 0, -0.25];
+        rUpper = [0.06 + breath * 0.015, -0.06, -1.16 - sway * 0.02];
+        rLower = [0.06, -0.2, -0.14];
+        rLeg = [-0.03, -0.12, -0.05];
+      } else if (anim.idleVariant === "fixHair") {
+        // Gracefully brushing/tucking silver hair beside cheek
+        const brush = Math.sin(t * 2.6) * 0.09;
+        spine = [0.02 + breath * 0.015, 0.05, 0.03];
+        head = [-0.02, -0.08, 0.1 + brush * 0.2];
+        rUpper = [-0.42, 0.28, 0.15];
+        rLower = [0.22, 0.58, 1.72 + brush];
+        rHand = [0.15, -0.35, -0.18 + brush];
+        lUpper = [0.08, 0.06, 1.15];
+        lLower = [0.06, 0.22, 0.15];
+      } else if (anim.idleVariant === "checkNails") {
+        // Holding left hand up casually in front of chest to inspect nails
+        const inspect = Math.sin(t * 2.2) * 0.08;
+        spine = [0.02 + breath * 0.015, 0.06, -0.02];
+        head = [0.09, 0.14, 0.07];
+        lUpper = [-0.55, -0.18, 0.95];
+        lLower = [0.25, 0.92, 1.12 + inspect];
+        lHand = [-0.35, 0.45 + inspect, -0.2];
+        rUpper = [0.08, -0.12, -0.88];
+        rLower = [0.2, -0.58, -0.88];
+      } else {
+        // bouncySway: energetic rhythmic idle sway that wakes spring bones
+        spine = [0.02 + breath * 0.02, sway * 0.045, sway * 0.028];
+        hips = [0, sway * 0.04, -sway * 0.025];
+        head = [-0.02 + bounce * 0.015, -sway * 0.05, sway * 0.055];
+      }
+    }
+
+    // Toggle holstered vs hand-held Walther PPK cleanly
+    if (gl.holsteredPpk) gl.holsteredPpk.visible = !showHandPpk;
+    if (gl.handPpk) {
+      gl.handPpk.visible = showHandPpk;
+      if (showHandPpk) {
+        gl.handPpk.rotation.set(0.2 + anim.twirlAngle, 0.3, Math.PI / 2);
+      }
+    }
+
+    const spd = anim.reaction ? 11.0 : (speech.speaking ? 9.5 : 6.0);
+    lerpBone(vrm, "spine", spine[0], spine[1], spine[2], dt, spd);
+    lerpBone(vrm, "chest", chest[0], chest[1], chest[2], dt, spd);
+    lerpBone(vrm, "hips", hips[0], hips[1], hips[2], dt, spd);
+    lerpBone(vrm, "neck", neck[0], neck[1], neck[2], dt, spd);
+    lerpBone(vrm, "head", head[0], head[1], head[2], dt, spd);
+    lerpBone(vrm, "leftShoulder", lShoulder[0], lShoulder[1], lShoulder[2], dt, spd);
+    lerpBone(vrm, "rightShoulder", rShoulder[0], rShoulder[1], rShoulder[2], dt, spd);
+    lerpBone(vrm, "leftUpperArm", lUpper[0], lUpper[1], lUpper[2], dt, spd);
+    lerpBone(vrm, "leftLowerArm", lLower[0], lLower[1], lLower[2], dt, spd);
+    lerpBone(vrm, "leftHand", lHand[0], lHand[1], lHand[2], dt, spd);
+    lerpBone(vrm, "rightUpperArm", rUpper[0], rUpper[1], rUpper[2], dt, spd);
+    lerpBone(vrm, "rightLowerArm", rLower[0], rLower[1], rLower[2], dt, spd);
+    lerpBone(vrm, "rightHand", rHand[0], rHand[1], rHand[2], dt, spd);
+    lerpBone(vrm, "rightUpperLeg", rLeg[0], rLeg[1], rLeg[2], dt, spd);
+    lerpBone(vrm, "leftUpperLeg", lLeg[0], lLeg[1], lLeg[2], dt, spd);
+
+    setHandPose(vrm, "right", rHandMode, dt);
+    setHandPose(vrm, "left", lHandMode, dt);
   }
 
   function updateExpressions(t, dt) {
     const em = gl.vrm?.expressionManager;
     if (!em) return;
 
-    // Auto-blink
+    // Auto-blink (suppressed during wink so the wink reads crisply)
     gl.blinkTimer -= dt;
     if (!gl.blinking && gl.blinkTimer <= 0) {
       gl.blinking = true;
@@ -985,18 +1476,51 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
         gl.blinkTimer = 2.4 + Math.random() * 3.2;
       }
     }
-    em.setValue("blink", blinkVal);
 
-    // Playful smile when waving or speaking
-    const targetHappy = gl.waveTimer > 0 ? 0.42 : (speech.speaking ? 0.22 : 0.1);
-    em.setValue("happy", targetHappy);
+    if (anim.reaction === "barPeace") {
+      em.setValue("blink", 0);
+      em.setValue("blinkLeft", 0.92);
+      em.setValue("blinkRight", 0);
+      em.setValue("happy", 0.52);
+      em.setValue("angry", 0);
+      em.setValue("sad", 0);
+    } else if (anim.reaction === "pout") {
+      em.setValue("blink", blinkVal);
+      em.setValue("blinkLeft", 0);
+      em.setValue("blinkRight", 0);
+      em.setValue("happy", 0);
+      em.setValue("angry", 0.42);
+      em.setValue("sad", 0.22);
+    } else {
+      em.setValue("blink", blinkVal);
+      em.setValue("blinkLeft", 0);
+      em.setValue("blinkRight", 0);
+      const targetHappy = (anim.reaction === "wave" || anim.reaction === "ppkTwirl") ? 0.42 : (speech.speaking ? 0.22 : 0.12);
+      em.setValue("happy", targetHappy);
+      em.setValue("angry", 0);
+      em.setValue("sad", 0);
+    }
 
-    // Lip-sync: procedural flap + speech boundary vowel targets
+    // Lip-sync: real-time amplitude of the recorded clip (AnalyserNode); procedural flap only for TTS fallback
     const vowels = ["aa", "ih", "ou", "ee", "oh"];
-    if (speech.speaking) {
+    if (speech.mode === "clip" && speech.speaking && speech.analyser && speech.sources.length) {
+      speech.analyser.getByteTimeDomainData(speech.timeData);
+      let sum = 0;
+      for (let i = 0; i < speech.timeData.length; i++) {
+        const d = (speech.timeData[i] - 128) / 128;
+        sum += d * d;
+      }
+      const rms = Math.sqrt(sum / speech.timeData.length);
+      const level = Math.max(0, Math.min(1, (rms - 0.015) * 7.5));
+      speech.level = level;
+      if (t >= speech.nextFlapAt) {
+        speech.nextFlapAt = t + 0.12 + Math.random() * 0.1;
+        speech.targetVowel = Math.random() < 0.5 ? "aa" : vowels[Math.floor(Math.random() * vowels.length)];
+      }
+      speech.vowelStrength = level;
+    } else if (speech.speaking && speech.mode !== "clip") {
       if (t >= speech.nextFlapAt) {
         speech.nextFlapAt = t + 0.09 + Math.random() * 0.09;
-        // Cycle vowel slightly if no boundary event updated it
         if (Math.random() < 0.55) {
           speech.targetVowel = vowels[Math.floor(Math.random() * vowels.length)];
         }
@@ -1004,6 +1528,7 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
       }
     } else {
       speech.vowelStrength = 0;
+      speech.level = 0;
     }
 
     const lerpSpeed = Math.min(1, dt * 18);
@@ -1016,7 +1541,7 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 
   function animate() {
     gl.rafId = null;
-    if (!state.visible || state.minimized || !gl.renderer || !gl.scene || !gl.camera) return;
+    if (!state.visible || state.minimized || document.hidden || !gl.renderer || !gl.scene || !gl.camera) return;
 
     const dt = Math.min(gl.clock.getDelta(), 0.05);
     const t = gl.clock.elapsedTime;
@@ -1059,7 +1584,8 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     } catch {}
     if (!info || !info.name) return null;
 
-    const lead = PIN_LEAD_INS[pinLeadIdx++ % PIN_LEAD_INS.length];
+    const leadIdx = pinLeadIdx++ % PIN_LEAD_INS.length;
+    const lead = PIN_LEAD_INS[leadIdx];
     const parts = [lead, info.name + "."];
     const sib1 = navEl.nextElementSibling;
     if (sib1 && sib1.textContent) {
@@ -1075,7 +1601,7 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
         }
       }
     }
-    return { id: info.id || info.name, name: info.name, text: parts.join(" ") };
+    return { id: info.id || info.name, name: info.name, text: parts.join(" "), leadIdx };
   }
 
   function checkPinSelection() {
@@ -1089,7 +1615,10 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     if (data.id !== lastPinId) {
       lastPinId = data.id;
       if (state.visible) {
-        speak(data.text, { wave: false });
+        const panel = nav.closest("[data-pin-summary-panel]") || nav.parentElement;
+        const isBar = !!(panel && /LUXURY BARS|ALLEY & IZAKAYA/i.test(panel.textContent || ""));
+        if (isBar) triggerBarReaction();
+        speak(data.text, { wave: false, kind: "pin", clips: ["lead" + data.leadIdx, data.id] });
       }
     }
   }
@@ -1122,6 +1651,9 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     window.addEventListener("resize", () => {
       resizeRenderer();
     });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) ensureLoop();
+    });
   }
 
   if (document.readyState === "loading") {
@@ -1136,10 +1668,16 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     speech,
     gl,
     speak,
+    anim,
     triggerWave,
+    triggerBarReaction,
+    triggerPout,
+    triggerPpkTwirl,
+    setIdleVariant(v) { if (IDLE_VARIANTS.includes(v)) { anim.reaction = null; anim.idleVariant = v; anim.nextIdleSwitch = 12; } },
+    setTalkGesture(g) { if (TALK_GESTURES.includes(g)) { anim.talkGesture = g; anim.nextTalkSwitch = 8; } },
     stopSpeaking,
     setVisible(v) { state.visible = !!v; applyVisibilityAndState(); },
-    setMuted(v) { state.muted = !!v; if (state.muted) stopSpeaking(true); applyVisibilityAndState(); },
+    setMuted(v) { state.muted = !!v; if (speech.gain) speech.gain.gain.value = state.muted ? 0 : 1; if (state.muted) { try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch {} } applyVisibilityAndState(); },
     setMinimized(v) { state.minimized = !!v; applyVisibilityAndState(); }
   };
 })();

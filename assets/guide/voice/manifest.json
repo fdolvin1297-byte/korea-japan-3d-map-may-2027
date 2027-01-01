@@ -1,0 +1,773 @@
+{
+ "voice": "af_heart",
+ "speed": 0.88,
+ "format": "mp3 mono 24kHz 64kbps",
+ "greeting": "greeting",
+ "pout": "pout",
+ "leadIns": [
+  "lead0",
+  "lead1",
+  "lead2",
+  "lead3",
+  "lead4",
+  "lead5"
+ ],
+ "pins": {
+  "atl": "pin:atl",
+  "tys": "pin:tys",
+  "msp": "pin:msp",
+  "marque": "pin:marque",
+  "charles": "pin:charles",
+  "peninsula": "pin:peninsula",
+  "ghiwon22": "pin:ghiwon22",
+  "fabrik": "pin:fabrik",
+  "pierres": "pin:pierres",
+  "zoosindang": "pin:zoosindang",
+  "teasalon": "pin:teasalon",
+  "cham": "pin:cham",
+  "pocha": "pin:pocha",
+  "seochon": "pin:seochon",
+  "ikseon": "pin:ikseon",
+  "jongno3": "pin:jongno3",
+  "nogari": "pin:nogari",
+  "hanyakbang": "pin:hanyakbang",
+  "goldpig": "pin:goldpig",
+  "mongtan": "pin:mongtan",
+  "gyeongbok": "pin:gyeongbok",
+  "changdeok": "pin:changdeok",
+  "deoksu": "pin:deoksu",
+  "sungnye": "pin:sungnye",
+  "bukchon": "pin:bukchon",
+  "ntower": "pin:ntower",
+  "sookhee": "pin:sookhee",
+  "soko": "pin:soko",
+  "cobbler": "pin:cobbler",
+  "oul": "pin:oul",
+  "obbear": "pin:obbear",
+  "euljibrew": "pin:euljibrew",
+  "gwangjang": "pin:gwangjang",
+  "gyedan": "pin:gyedan",
+  "hbc": "pin:hbc",
+  "acefour": "pin:acefour",
+  "namyeong": "pin:namyeong",
+  "woorae": "pin:woorae",
+  "wangbi": "pin:wangbi",
+  "maple": "pin:maple",
+  "pussyfoot": "pin:pussyfoot",
+  "southside": "pin:southside",
+  "euljidabang": "pin:euljidabang",
+  "golbaengi": "pin:golbaengi",
+  "yeonnam": "pin:yeonnam",
+  "cheonggyecheon": "pin:cheonggyecheon",
+  "bukchang": "pin:bukchang",
+  "insadong": "pin:insadong",
+  "jogyesa": "pin:jogyesa",
+  "lescape": "pin:lescape",
+  "myeongdong_sookhee": "pin:myeongdong_sookhee",
+  "jeanfrigo": "pin:jeanfrigo",
+  "anotherlv": "pin:anotherlv",
+  "chaminseason": "pin:chaminseason",
+  "mola": "pin:mola",
+  "dusktilldawn": "pin:dusktilldawn",
+  "aptseoul": "pin:aptseoul",
+  "saeseoul": "pin:saeseoul",
+  "dotonbori": "pin:dotonbori",
+  "hozenji": "pin:hozenji",
+  "nayuta": "pin:nayuta",
+  "juniper": "pin:juniper",
+  "kuromon": "pin:kuromon",
+  "osakacastle": "pin:osakacastle",
+  "gionzone": "pin:gionzone",
+  "beesknees": "pin:beesknees",
+  "k6": "pin:k6",
+  "rockingchair": "pin:rockingchair",
+  "escamoteur": "pin:escamoteur",
+  "yoramu": "pin:yoramu",
+  "hiro": "pin:hiro",
+  "nishiki": "pin:nishiki",
+  "fushimi": "pin:fushimi",
+  "kiyomizu": "pin:kiyomizu",
+  "arashiyama": "pin:arashiyama",
+  "kinkakuji": "pin:kinkakuji",
+  "besshosasa": "pin:besshosasa",
+  "lavista": "pin:lavista",
+  "konansou": "pin:konansou",
+  "fujiginkei": "pin:fujiginkei",
+  "fufukawaguchiko": "pin:fufukawaguchiko",
+  "fujilakehotel": "pin:fujilakehotel",
+  "kukuna": "pin:kukuna",
+  "fufuhakone": "pin:fufuhakone",
+  "chureito": "pin:chureito",
+  "lakeashi": "pin:lakeashi",
+  "hakkeienbettei": "pin:hakkeienbettei",
+  "grooveShinjuku": "pin:grooveShinjuku",
+  "keioPlaza": "pin:keioPlaza",
+  "sequenceMiyashita": "pin:sequenceMiyashita",
+  "allDayPlace": "pin:allDayPlace",
+  "shibuyaGranbell": "pin:shibuyaGranbell",
+  "westinTokyo": "pin:westinTokyo",
+  "akihabaraRadioKaikan": "pin:akihabaraRadioKaikan",
+  "mandarakeComplex": "pin:mandarakeComplex",
+  "animateIkebukuro": "pin:animateIkebukuro",
+  "nakanoBroadway": "pin:nakanoBroadway",
+  "shibuyaParco6F": "pin:shibuyaParco6F",
+  "musclegirls": "pin:musclegirls",
+  "goldengai": "pin:goldengai",
+  "benfiddich": "pin:benfiddich",
+  "highfive": "pin:highfive",
+  "virtu": "pin:virtu",
+  "sgclub": "pin:sgclub",
+  "bellwood": "pin:bellwood",
+  "trench": "pin:trench",
+  "peakbar": "pin:peakbar",
+  "yoroniku": "pin:yoroniku",
+  "tsukiji": "pin:tsukiji",
+  "shibuyacrossing": "pin:shibuyacrossing",
+  "sensoji": "pin:sensoji",
+  "rezephone": "pin:rezephone",
+  "onnazaka": "pin:onnazaka",
+  "rezecafe": "pin:rezecafe",
+  "tokyotower": "pin:tokyotower",
+  "skytree": "pin:skytree",
+  "disneyland": "pin:disneyland",
+  "disneysea": "pin:disneysea",
+  "haneda": "pin:haneda"
+ },
+ "clips": {
+  "greeting": {
+   "file": "greeting.mp3",
+   "hash": "bcfea4768319",
+   "text": "Hey babe, it's 18. Tap a pin... I'll tell you everything. Don't make me wait."
+  },
+  "pout": {
+   "file": "pout.mp3",
+   "hash": "b3776082b62f",
+   "text": "Hello? You forgot about me already?"
+  },
+  "lead0": {
+   "file": "lead0.mp3",
+   "hash": "f66904649b49",
+   "text": "Ooh, good choice babe."
+  },
+  "lead1": {
+   "file": "lead1.mp3",
+   "hash": "8b016c035f65",
+   "text": "I knew you'd click this one."
+  },
+  "lead2": {
+   "file": "lead2.mp3",
+   "hash": "f72416aff0a9",
+   "text": "Alright, listen up babe."
+  },
+  "lead3": {
+   "file": "lead3.mp3",
+   "hash": "c735dd7f0296",
+   "text": "Mmm, you've got taste."
+  },
+  "lead4": {
+   "file": "lead4.mp3",
+   "hash": "e8f3f8f0791e",
+   "text": "Pay attention, babe."
+  },
+  "lead5": {
+   "file": "lead5.mp3",
+   "hash": "a444ab1cfabd",
+   "text": "Oh, we're definitely hitting this."
+  },
+  "pin:atl": {
+   "file": "pin-atl.mp3",
+   "hash": "0a8d30144a23",
+   "text": "Atlanta, Hartsfield-Jackson (ATL Hub). Outbound: Delta D L 0 1 8 9, Thu May 13, 9:25 AM ET (ATL) to Fri May 14, 1:55 PM KST (ICN). Bradford and Jac connect in from Knoxville (TYS) on Delta D L 3 0 1 5 (Thu, May 13, 2027) to join D L 0 1 8 9. Return: Delta D L 0 2 9 4, Sun May 30, 3:15 PM JST (HND) to Sun May 30, 3:05 PM ET (ATL)."
+  },
+  "pin:tys": {
+   "file": "pin-tys.mp3",
+   "hash": "4db03312da3e",
+   "text": "Knoxville, McGhee Tyson (TYS Dual Feeder). TWO couples depart McGhee Tyson (TYS) on Thu, May 13, 2027 via two different Delta hubs: Bradford and Jac flies D L 3 0 1 5 (TYS to ATL) to D L 0 1 8 9 (ATL to ICN, joining Forrest and Stephanie), while Josh and Bailey fly D L 5 5 2 3 (TYS to MSP) to D L 0 1 7 1 (MSP to ICN)."
+  },
+  "pin:msp": {
+   "file": "pin-msp.mp3",
+   "hash": "9ab306b82ed4",
+   "text": "Minneapolis, St. Paul (MSP Hub). Josh and Bailey's northern connection hub on Thu, May 13, 2027: arriving from Knoxville (TYS) on Delta D L 5 5 2 3 and departing nonstop to Seoul Incheon (ICN) on Delta D L 0 1 7 1, converging with the Atlanta flight (D L 0 1 8 9) in Seoul on Fri, May 14, 2027."
+  },
+  "pin:marque": {
+   "file": "pin-marque.mp3",
+   "hash": "32c875501b61",
+   "text": "Marque d'Amour. Moody Parisian-glam cocktail bar on the 26th floor, listed on 50 Best Discovery. 59 seats, open from 6 PM."
+  },
+  "pin:charles": {
+   "file": "pin-charles.mp3",
+   "hash": "4625c7e64818",
+   "text": "Charles H. Hidden Prohibition-era speakeasy with a deep whisky list. Easier to seat three couples than the tiny craft bars."
+  },
+  "pin:peninsula": {
+   "file": "pin-peninsula.mp3",
+   "hash": "c08ca7eb53ac",
+   "text": "Peninsula Lounge and Bar. Live jazz and the waterfall garden view. Pierre's Bar is upstairs in the same hotel. A good one-night stop, not a reason to move hotels."
+  },
+  "pin:ghiwon22": {
+   "file": "pin-ghiwon22.mp3",
+   "hash": "dfcd12ad7901",
+   "text": "Ghiwon22. Three-story hidden speakeasy up an alley staircase serving theatrical Joseon-era Korean spirit cocktails like jukryeokgo and omija with liquid-nitrogen smoke."
+  },
+  "pin:fabrik": {
+   "file": "pin-fabrik.mp3",
+   "hash": "f1a9a9d866bd",
+   "text": "Fabrik Seoul. Industrial-chic music lounge and cocktail bar in a preserved 1970s Euljiro hospital annex, operates as a design café by day and upscale cocktail lounge by night."
+  },
+  "pin:pierres": {
+   "file": "pin-pierres.mp3",
+   "hash": "b77af442f817",
+   "text": "Pierre's Bar, Grand Lotte 35F. High-altitude 35th-floor luxury hotel cocktail bar with panoramic Seoul skyline views, great nightcap above Peninsula Lounge."
+  },
+  "pin:zoosindang": {
+   "file": "pin-zoosindang.mp3",
+   "hash": "6d6628f4d4f7",
+   "text": "Zoo Sindang. Iconic speakeasy disguised as a weathered fortune-teller's shop, pouring zodiac-themed craft cocktails in a moody interior."
+  },
+  "pin:teasalon": {
+   "file": "pin-teasalon.mp3",
+   "hash": "60ef184eb87d",
+   "text": "Tea Salon by Palais de Chine. Ornate Parisian daytime café inside L'Escape for espresso, tea, and patisserie before Marque d'Amour opens at 6 PM."
+  },
+  "pin:cham": {
+   "file": "pin-cham.mp3",
+   "hash": "1e0895af13b9",
+   "text": "Bar Cham. No. 33 on Asia's 50 Best Bars 2026. A softly lit hanok pouring Korean spirits. Beautiful, but not built for six."
+  },
+  "pin:pocha": {
+   "file": "pin-pocha.mp3",
+   "hash": "b41d0a4196a6",
+   "text": "Pocha Lantern Strip. Stone-wall hanok wine bars and outdoor tables along Seosulla-gil (beside Jongmyo Shrine), flowing south into Jongno 3-ga's glowing orange pojangmacha street tents serving soju, skewers, and late-night snacks until 2 to 3 AM. Easy late-night follow-up right after Ikseon-dong wraps up around 11 PM."
+  },
+  "pin:seochon": {
+   "file": "pin-seochon.mp3",
+   "hash": "b2d51bb20a01",
+   "text": "Seochon Hanok Quarter. Quieter 1920s to 30s hanok alleys tucked just west of Gyeongbokgung Palace, less crowded than Ikseon-dong, home to top craft cocktail bars like Bar Cham (Asia's 50 Best, 4-person cap) and Cobbler, plus indie galleries and Tongin Market."
+  },
+  "pin:ikseon": {
+   "file": "pin-ikseon.mp3",
+   "hash": "7008527c57f5",
+   "text": "Alley Lantern Bar Zone, Ikseon-dong. 1920s hanok alley district packed with courtyard cocktail bars, craft beer, and moody wine spots, best explored at sunset before the pojangmacha tents."
+  },
+  "pin:jongno3": {
+   "file": "pin-jongno3.mp3",
+   "hash": "9c1b8d595770",
+   "text": "Jongno 3-ga Pojangmacha Street. Red-tent street stalls pouring soju and somaek, with fish-cake soup and grilled eel late into the night."
+  },
+  "pin:nogari": {
+   "file": "pin-nogari.mp3",
+   "hash": "8889b66cc90b",
+   "text": "Euljiro Nogari Alley, Manseon Hof. Neon industrial backstreets. Manseon Hof spills plastic tables into the alley for draft beer and dried pollack. Look upstairs for hidden bars."
+  },
+  "pin:hanyakbang": {
+   "file": "pin-hanyakbang.mp3",
+   "hash": "9969aa1eae7f",
+   "text": "Coffee Hanyakbang. Atmospheric retro apothecary-style café tucked down a razor-thin Euljiro alley, hand-drip espresso and pastries across from sister bakery Hyemindang."
+  },
+  "pin:goldpig": {
+   "file": "pin-goldpig.mp3",
+   "hash": "9886cd382b23",
+   "text": "Geumdwaeji Sikdang, Gold Pig. Michelin Bib Gourmand bone-in pork belly and pork neck, grilled by the staff over coal."
+  },
+  "pin:mongtan": {
+   "file": "pin-mongtan.mp3",
+   "hash": "fef67b8342ed",
+   "text": "Mongtan. Straw-smoked beef ribs, carved at the table. A cult lunch if you can get on the list."
+  },
+  "pin:gyeongbok": {
+   "file": "pin-gyeongbok.mp3",
+   "hash": "fd529668d2cc",
+   "text": "Gyeongbokgung Palace. The main royal palace. Spring night viewing is the evening version worth planning around."
+  },
+  "pin:changdeok": {
+   "file": "pin-changdeok.mp3",
+   "hash": "57ce6edb5f41",
+   "text": "Changdeokgung and Secret Garden. Palace plus the Secret Garden, which is a guided visit rather than a wander-in."
+  },
+  "pin:deoksu": {
+   "file": "pin-deoksu.mp3",
+   "hash": "0158f573754a",
+   "text": "Deoksugung Palace. Stone-wall palace a short walk from all three hotel contenders. Good for an evening stroll."
+  },
+  "pin:sungnye": {
+   "file": "pin-sungnye.mp3",
+   "hash": "4c1efb13c63c",
+   "text": "Sungnyemun, Namdaemun Gate. Korea's National Treasure No. 1, steps from L'Escape."
+  },
+  "pin:bukchon": {
+   "file": "pin-bukchon.mp3",
+   "hash": "a3053f65045e",
+   "text": "Bukchon Hanok Village. Traditional hanok hillside between Gyeongbokgung and Changdeokgung."
+  },
+  "pin:ntower": {
+   "file": "pin-ntower.mp3",
+   "hash": "56618f65c6c3",
+   "text": "Namsan Cable Car, N Seoul Tower. Cable car up to N Seoul Tower. The lower station is on Sopa-ro, a short walk south of Myeongdong."
+  },
+  "pin:sookhee": {
+   "file": "pin-sookhee.mp3",
+   "hash": "5c0281ace87a",
+   "text": "Bar Sookhee. Moody dark-wood classic cocktail bar near Myeongdong, on Toegye-ro 44-gil."
+  },
+  "pin:soko": {
+   "file": "pin-soko.mp3",
+   "hash": "0bdae7858da1",
+   "text": "Soko Bar. 1920s Gatsby-glam cocktail bar in Hannam, previously on Asia's 50 Best. Mapped at 47-10 Hannam-daero 20-gil, the listed address is 47."
+  },
+  "pin:cobbler": {
+   "file": "pin-cobbler.mp3",
+   "hash": "a3f399f6d6cd",
+   "text": "Cobbler. Atmospheric hanok-meets-classic cocktail and whiskey bar at 16 Sajik-ro 12-gil. No menu: drinks are built to order."
+  },
+  "pin:oul": {
+   "file": "pin-oul.mp3",
+   "hash": "8d93e90130b7",
+   "text": "OUL. Korean-inspired luxury cocktail bar in the Four Seasons, next to Charles H."
+  },
+  "pin:obbear": {
+   "file": "pin-obbear.mp3",
+   "hash": "a8af99aad444",
+   "text": "Eulji OB Bear. Old-school draft beer and nogari institution in the Euljiro alley. Address 12 Chungmuro 9-gil."
+  },
+  "pin:euljibrew": {
+   "file": "pin-euljibrew.mp3",
+   "hash": "405f83f56c3d",
+   "text": "Eulji Brewing, Eulji Maekok. Neon Hipjiro alley craft beer at 48-16 Supyo-ro."
+  },
+  "pin:gwangjang": {
+   "file": "pin-gwangjang.mp3",
+   "hash": "90729c701f96",
+   "text": "Gwangjang Market Night Stalls. Night market benches for bindaetteok and makgeolli."
+  },
+  "pin:gyedan": {
+   "file": "pin-gyedan.mp3",
+   "hash": "97f7b90af895",
+   "text": "Seochon Gyedan-jip. Legendary Seochon alley seafood-and-soju spot, near Bar Cham and Cobbler."
+  },
+  "pin:hbc": {
+   "file": "pin-hbc.mp3",
+   "hash": "07b2b5d86c21",
+   "text": "Haebangchon, Sinheung Market Alleys. Moody hillside alleys around Sinheung Market, with wine and cocktail bars below Namsan."
+  },
+  "pin:acefour": {
+   "file": "pin-acefour.mp3",
+   "hash": "cfac9644fc1a",
+   "text": "Ace Four Club. Hidden Euljiro alley bar, mapped as Ace Four Club West Wing at 101 Eulji-ro."
+  },
+  "pin:namyeong": {
+   "file": "pin-namyeong.mp3",
+   "hash": "18bbdfdf28fb",
+   "text": "Namyeongdon. Cult charcoal pork barbecue, often mentioned alongside Gold Pig."
+  },
+  "pin:woorae": {
+   "file": "pin-woorae.mp3",
+   "hash": "686dd4c0e440",
+   "text": "Woo Lae Oak, Uraeok. 1946 institution for bulgogi and naengmyeon, Michelin Bib Gourmand, close to Myeongdong."
+  },
+  "pin:wangbi": {
+   "file": "pin-wangbi.mp3",
+   "hash": "d0443185a4dd",
+   "text": "Wangbijib, Myeongdong. Classic marinated galbi in Myeongdong, close to the hotel pocket. Mapped Wangbijib building beside 26 Myeongdong 8ga-gil."
+  },
+  "pin:maple": {
+   "file": "pin-maple.mp3",
+   "hash": "490b23587e3f",
+   "text": "Maple Tree House, Samcheong-dong. Samcheong-dong barbecue, north of the palace district, at 130 Samcheong-ro."
+  },
+  "pin:pussyfoot": {
+   "file": "pin-pussyfoot.mp3",
+   "hash": "799f6e7deb18",
+   "text": "Pussyfoot Saloon. Retro train-carriage cocktail bar at 7-8 Daesagwan-ro 31-gil. Asia's 50 Best Bars 2021, No. 63."
+  },
+  "pin:southside": {
+   "file": "pin-southside.mp3",
+   "hash": "0e220119556c",
+   "text": "Southside Parlor. Rooftop craft cocktail pub on Noksapyeong-daero 218, above Haebangchon."
+  },
+  "pin:euljidabang": {
+   "file": "pin-euljidabang.mp3",
+   "hash": "eaa8050ff76d",
+   "text": "Eulji Dabang. Retro dabang that turns into an alley whiskey and beer stop at night."
+  },
+  "pin:golbaengi": {
+   "file": "pin-golbaengi.mp3",
+   "hash": "75030d31ead0",
+   "text": "Euljiro Golbaengi Alley. Euljiro golbaengi alley, beer and spicy sea snails at outdoor tables."
+  },
+  "pin:yeonnam": {
+   "file": "pin-yeonnam.mp3",
+   "hash": "0f0ba837686d",
+   "text": "Yeonnam-dong Alley Bars. Yeonnam alley bars around Craft One on Yeonhui-ro, beside the Gyeongui Line forest park."
+  },
+  "pin:cheonggyecheon": {
+   "file": "pin-cheonggyecheon.mp3",
+   "hash": "b140606f3313",
+   "text": "Cheonggyecheon Stream, Cheonggye Plaza. Sunken illuminated downtown stream promenade connecting City Hall, Myeongdong, Euljiro, and Jongno, gorgeous evening walk, open twenty four seven, free."
+  },
+  "pin:bukchang": {
+   "file": "pin-bukchang.mp3",
+   "hash": "a71c2fc406fa",
+   "text": "Bukchang-dong Food and Drink Alley. Neon and lantern-lit Korean BBQ, pocha, and late-night salaryman drinking alleys just a 5-minute walk from L'Escape Hotel."
+  },
+  "pin:insadong": {
+   "file": "pin-insadong.mp3",
+   "hash": "d8aaee70997e",
+   "text": "Insadong and Pimatgol Alleys. Traditional wooden side alleys lined with lantern-lit makgeolli taverns, Korean jeon houses, and teahouses, about 20 min walk from L'Escape, right beside Ikseon-dong."
+  },
+  "pin:jogyesa": {
+   "file": "pin-jogyesa.mp3",
+   "hash": "6185d0b7ba7c",
+   "text": "Jogyesa Temple, Lotus Lanterns. Seoul's head Zen Buddhist temple draped ceiling-to-floor in thousands of glowing lotus lanterns through late May after Buddha's Birthday (May 13, 2027), about 20 min walk from L'Escape."
+  },
+  "pin:lescape": {
+   "file": "pin-lescape.mp3",
+   "hash": "967f6787cf69",
+   "text": "L'Escape, a Luxury Collection Hotel. Moody Belle Époque hotel and the current favorite. Marque d'Amour is upstairs on 26."
+  },
+  "pin:myeongdong_sookhee": {
+   "file": "pin-myeongdong_sookhee.mp3",
+   "hash": "eed2fadaa1ed",
+   "text": "Myeongdong Sookhee. Upscale whisky and classic cocktails right in Myeongdong, a short trip from L'Escape. 4F, 7-9 Myeongdong 10-gil, Jung-gu, 4.5 stars (255 reviews), 7 PM to 2 AM daily"
+  },
+  "pin:jeanfrigo": {
+   "file": "pin-jeanfrigo.mp3",
+   "hash": "4e81c01d25fd",
+   "text": "Jean Frigo. Iconic hidden speakeasy entered through a refrigerator door. 9-8 Toegye-ro 62-gil, Jung-gu, 4.8 stars (1, 554 reviews), 6 PM to 1:30 AM, Closed Mon"
+  },
+  "pin:anotherlv": {
+   "file": "pin-anotherlv.mp3",
+   "hash": "7a91acf74267",
+   "text": "AnotherLv. Moody Hipjiro cocktail lounge on the fourth floor. 4F, 320 Euljiro 3-ga, Jung-gu, 4.9 stars (246 reviews), 5 PM to 12 AM"
+  },
+  "pin:chaminseason": {
+   "file": "pin-chaminseason.mp3",
+   "hash": "f582685e9eab",
+   "text": "Cham in Season. Sister bar to Bar Cham, serving seasonal Korean craft cocktails. 4F, 133-10 Sajik-ro, Jongno-gu, 4.8 stars (41 reviews), 7 PM to 2 AM, Closed Mon, Fri"
+  },
+  "pin:mola": {
+   "file": "pin-mola.mp3",
+   "hash": "1b3d1e4756d4",
+   "text": "MOLA. Moody late-night cocktail bar in Itaewon. 6-4 Itaewon-ro 19-gil, Yongsan-gu, 4.9 stars (73 reviews), 6 PM to 5 AM"
+  },
+  "pin:dusktilldawn": {
+   "file": "pin-dusktilldawn.mp3",
+   "hash": "eed709edfcfe",
+   "text": "Dusk Till Dawn Bar. Intimate late-night cocktail bar, a short walk up the same street from MOLA. 20 Itaewon-ro 19-gil, Yongsan-gu, 4.9 stars (48 reviews), 7:30 PM to 2 AM, Closed Sun"
+  },
+  "pin:aptseoul": {
+   "file": "pin-aptseoul.mp3",
+   "hash": "e6089c36efdf",
+   "text": "APT Seoul. Itaewon vinyl and DJ cocktail lounge for a late night of music. 97-10 Itaewon 1-dong, Yongsan-gu, 4.6 stars (214 reviews), Open till 3 to 4 AM"
+  },
+  "pin:saeseoul": {
+   "file": "pin-saeseoul.mp3",
+   "hash": "5a67bbf3908c",
+   "text": "Saeseoul. Retro rooftop bar overlooking the hanok alleys of Ikseon-dong. 3 to 5F, 28-5 Donhwamun-ro 11-gil, Jongno-gu, 4.8 stars (462 reviews), 5 PM to 1 AM"
+  },
+  "pin:dotonbori": {
+   "file": "pin-dotonbori.mp3",
+   "hash": "9dae3ac3e865",
+   "text": "Dotonbori Canal and Glico Neon Strip. Osaka's electric canal of giant glowing signs, takoyaki stalls, okonomiyaki griddles, and neon reflections off the water."
+  },
+  "pin:hozenji": {
+   "file": "pin-hozenji.mp3",
+   "hash": "a3b6a687282b",
+   "text": "Hozenji Yokocho Lantern Alley. Atmospheric cobblestone alley with paper lanterns, moss-covered Mizukake Fudo statue, and intimate kushikatsu counters."
+  },
+  "pin:nayuta": {
+   "file": "pin-nayuta.mp3",
+   "hash": "ce2facf76286",
+   "text": "Bar Nayuta. Hidden fifth-floor craft cocktail sanctuary with custom bespoke drinks, eclectic décor, and zero menu."
+  },
+  "pin:juniper": {
+   "file": "pin-juniper.mp3",
+   "hash": "0f5af6235be7",
+   "text": "Bar Juniper. Japanese craft-gin specialist bar pouring rare botanicals and precision gin-tonics."
+  },
+  "pin:kuromon": {
+   "file": "pin-kuromon.mp3",
+   "hash": "9ea375ae6da8",
+   "text": "Kuromon Ichiba Market. Covered market arcade of grilled wagyu skewers, sea urchin, toro sashimi, and fresh strawberries."
+  },
+  "pin:osakacastle": {
+   "file": "pin-osakacastle.mp3",
+   "hash": "32721441d315",
+   "text": "Osaka Castle (Osaka-jo). Iconic 5-tier green-and-gold fortress keep ringed by massive stone moats and park grounds."
+  },
+  "pin:gionzone": {
+   "file": "pin-gionzone.mp3",
+   "hash": "ca630f780b68",
+   "text": "Gion and Pontocho Lantern Alley Zone. Kyoto's glowing wooden machiya district, Hanamikoji teahouses, Shirakawa canal, and Pontocho's lantern-lit riverside izakayas (kawayuka decks in May!)."
+  },
+  "pin:beesknees": {
+   "file": "pin-beesknees.mp3",
+   "hash": "9ff289230402",
+   "text": "Bee's Knees Kyoto. Asia's 50 Best Prohibition-style speakeasy behind a bright yellow Book Store door, lively hip-hop soundtrack and Kyoto-twist cocktails."
+  },
+  "pin:k6": {
+   "file": "pin-k6.mp3",
+   "hash": "353bbdba84b6",
+   "text": "Bar K6. Kyoto's legendary spacious classic cocktail and single-malt institution, warm wood, encyclopedic whisky wall, and zero pretension."
+  },
+  "pin:rockingchair": {
+   "file": "pin-rockingchair.mp3",
+   "hash": "d668b8f2cabd",
+   "text": "Bar Rocking Chair. World-champion bartender's tranquil townhouse bar with a real wood-burning fireplace and garden view."
+  },
+  "pin:escamoteur": {
+   "file": "pin-escamoteur.mp3",
+   "hash": "da806b153799",
+   "text": "L'Escamoteur Bar. Intimate 1920s Parisian magician's parlor pouring theatrical smoked and absinthe cocktails."
+  },
+  "pin:yoramu": {
+   "file": "pin-yoramu.mp3",
+   "hash": "85157abbf6a4",
+   "text": "Sake Bar Yoramu. Cult tiny sake tasting counter run by an encyclopedic sake master."
+  },
+  "pin:hiro": {
+   "file": "pin-hiro.mp3",
+   "hash": "13d693b00430",
+   "text": "Kyoto Wagyu Yakiniku Hiro (Kiyamachi). Whole-cow butcher-run Kyoto wagyu yakiniku with May riverside kawayuka seating."
+  },
+  "pin:nishiki": {
+   "file": "pin-nishiki.mp3",
+   "hash": "8d6ac34329cc",
+   "text": "Nishiki Market. Five-block historic Kyoto's Kitchen arcade, matcha sweets, yuba, skewers, and knife shops."
+  },
+  "pin:fushimi": {
+   "file": "pin-fushimi.mp3",
+   "hash": "97864dddc82a",
+   "text": "Fushimi Inari Taisha. Thousands of glowing vermilion torii gates winding up forested Mt. Inari."
+  },
+  "pin:kiyomizu": {
+   "file": "pin-kiyomizu.mp3",
+   "hash": "b2880692527d",
+   "text": "Kiyomizu-dera Temple. Iconic cantilevered wooden temple stage overlooking Kyoto's maple valleys and Yasaka Pagoda."
+  },
+  "pin:arashiyama": {
+   "file": "pin-arashiyama.mp3",
+   "hash": "05b1d2355eb6",
+   "text": "Arashiyama Bamboo Grove. Soaring emerald bamboo forest beside Tenryu-ji Temple and Togetsukyo Bridge."
+  },
+  "pin:kinkakuji": {
+   "file": "pin-kinkakuji.mp3",
+   "hash": "16fb057fbbef",
+   "text": "Kinkaku-ji (Golden Pavilion). Gold-leaf Zen pavilion mirrored in its pine-framed pond."
+  },
+  "pin:besshosasa": {
+   "file": "pin-besshosasa.mp3",
+   "hash": "10a2d58b7c95",
+   "text": "Bessho SASA (Hotel Kaneyamaen). 17 total rooms on floors 4F to 5F (9 Mizuho, 6 Fukuchi 3 A, 3 B, 2 Asumi; 49 combined with Sanri), Private Fuji-san Onsen open-air bath, direct Mt. Fuji view, and in-room kaiseki dinner and breakfast. Request a Fuji-facing Fukuchi room and confirm the room number directly."
+  },
+  "pin:lavista": {
+   "file": "pin-lavista.mp3",
+   "hash": "a7e382dbc4cb",
+   "text": "La Vista Fuji Kawaguchiko. Fuji-view rooms on the north shore of Lake Kawaguchiko. French dinner, buffet breakfast, and 4 free private baths."
+  },
+  "pin:konansou": {
+   "file": "pin-konansou.mp3",
+   "hash": "e2d973070a80",
+   "text": "Konansou. On the south shore of Lake Kawaguchiko. The available rooms face the lake, away from Mt. Fuji; the rooftop footbath and 3 private baths have Fuji views."
+  },
+  "pin:fujiginkei": {
+   "file": "pin-fujiginkei.mp3",
+   "hash": "53223efb5a47",
+   "text": "Fuji Ginkei. Every room faces Mt. Fuji across Lake Kawaguchiko. Public baths only."
+  },
+  "pin:fufukawaguchiko": {
+   "file": "pin-fufukawaguchiko.mp3",
+   "hash": "bb0da2f69604",
+   "text": "Fufu Kawaguchiko. North-shore luxury ryokan with direct Mt. Fuji views across Lake Kawaguchiko."
+  },
+  "pin:fujilakehotel": {
+   "file": "pin-fujilakehotel.mp3",
+   "hash": "5f0178f1f204",
+   "text": "Fuji Lake Hotel. South-shore hotel beside Lake Kawaguchiko, near Konansou and Kawaguchiko Station."
+  },
+  "pin:kukuna": {
+   "file": "pin-kukuna.mp3",
+   "hash": "26321a04d203",
+   "text": "THE KUKUNA. Northeast-shore hotel on Lake Kawaguchiko, next to Fuji Ginkei."
+  },
+  "pin:fufuhakone": {
+   "file": "pin-fufuhakone.mp3",
+   "hash": "402c46579696",
+   "text": "Fufu Hakone. Luxury ryokan in Gora, Hakone, southeast of Mt. Fuji. The surrounding Hakone mountains block the view of Mt. Fuji, which is why the group pivoted to Kawaguchiko and Fujiyoshida."
+  },
+  "pin:chureito": {
+   "file": "pin-chureito.mp3",
+   "hash": "a1066a2330d7",
+   "text": "Chureito Pagoda, Arakurayama Sengen Park. Iconic five-story vermilion pagoda framing the snow-capped cone of Mt. Fuji."
+  },
+  "pin:lakeashi": {
+   "file": "pin-lakeashi.mp3",
+   "hash": "594b200a2bd3",
+   "text": "Lake Ashi and Hakone Ropeway (Fuji Viewpoint). Volcanic crater lake, red lakeside Hakone Shrine torii, and Owakudani Ropeway, where you get sweeping Mt. Fuji views while staying at Fufu Hakone."
+  },
+  "pin:hakkeienbettei": {
+   "file": "pin-hakkeienbettei.mp3",
+   "hash": "fe0b645facda",
+   "text": "Hotel New Hakkeien (Izu-Nagaoka Onsen). Bettei 6LDK Villa: private Japanese-style villa for all 6, with a 20-tatami dining room, 3 rooms with private open-air baths, 3 semi-double twin rooms, and a kitchen. Live on Jalan for May 21 to 23, 2027 (1 villa left): two hundred and forty-seven thousand five hundred yen total with dinner and breakfast, about two hundred and fifty-five dollars per couple per night (about one hundred and twenty-seven dollars per person per night), plus one hundred and fifty yen per adult per night onsen tax. Rakuten shows no vacancy. No Mt. Fuji view from the villa itself. Detached Hanare suites (Rikyu and Korin): only 2 exist, about three hundred and sixteen dollars, three hundred and eighty-four dollars per suite per night, private semi-open-air onsen and Fuji-side views. Rooftop Tenku open-air bath uses natural Izu-Nagaoka alkaline onsen and faces Mt. Fuji on clear days. Free shuttle from Izu-Nagaoka Station at 14:00 and 15:00 by reservation, or an 8-min taxi."
+  },
+  "pin:grooveShinjuku": {
+   "file": "pin-grooveShinjuku.mp3",
+   "hash": "314327d9fd08",
+   "text": "HOTEL GROOVE SHINJUKU, A PARKROYAL Hotel. Vibe: Modern art-and-music tower in Kabukicho. Bed: Deluxe King 182 cm, Superior King 200 cm, Premier King 204 cm (skip 140 cm Superior Queen). Bar: JAM17 BAR rooftop 17:00 to 02:00; JAM17 DINING until 22:00. Walk: 6 min Omoide Yokocho, 7 min Golden Gai, 14 min Bar BenFiddich."
+  },
+  "pin:keioPlaza": {
+   "file": "pin-keioPlaza.mp3",
+   "hash": "5e7515b56bce",
+   "text": "Keio Plaza Hotel Tokyo. Vibe: Classic Nishi-Shinjuku high-rise. Has a pool. Bed: Premier Grand King 183 by 203 cm; Standard Double 161 cm. Bar: Main Bar Brillant piano bar Mon, Sat 17:00 to 23:30; Sky Lounge Aurora 45F until 23:00. Walk: 3 min Bar BenFiddich, 10 min Omoide Yokocho, 16 min Golden Gai."
+  },
+  "pin:sequenceMiyashita": {
+   "file": "pin-sequenceMiyashita.mp3",
+   "hash": "6c022f28e3af",
+   "text": "sequence MIYASHITA PARK. Vibe: Design lifestyle hotel connected to Miyashita Park. Bed: King 180 cm, 37.3 m squared (Queen is only 150 cm). Bar: SOAK rooftop restaurant and bar 11:30 to 00:00. Walk: 5 min The SG Club, 6 min Nonbei Yokocho, 6 min Shibuya PARCO."
+  },
+  "pin:allDayPlace": {
+   "file": "pin-allDayPlace.mp3",
+   "hash": "a75468d51e71",
+   "text": "all day place shibuya. Vibe: Relaxed neighborhood lifestyle hotel. Bed: Superior, Corner King 180 by 195 cm. Bar: Mikkeller Kiosk, Bar (craft beer); GOOD CHEESE GOOD PIZZA dinner until 23:00. Walk: 5 min Nonbei Yokocho, 8 min The SG Club."
+  },
+  "pin:shibuyaGranbell": {
+   "file": "pin-shibuyaGranbell.mp3",
+   "hash": "a6a015c00f9b",
+   "text": "Shibuya Granbell Hotel (Deep Dive). Vibe: Pop-art designer hotel on the south side of Shibuya. Bed: Premier Double 182 cm, 24.4 m squared (avoid 150 cm Comfort, Modern Doubles). Dining: Ginza Steak Shibuya 2F, dinner 17:30 to 23:00; no cocktail bar on site. Walk: 2 min Sakura Stage, 4 min Bellovisto, 8 min Nonbei Yokocho, 16 min Bar Trench."
+  },
+  "pin:westinTokyo": {
+   "file": "pin-westinTokyo.mp3",
+   "hash": "1792dd7586cf",
+   "text": "The Westin Tokyo (Ebisu Splurge). Vibe: Full-service luxury hotel in Ebisu Garden Place. Has a pool. Bed: Deluxe King 42 m squared (Heavenly King 180 cm). Bar: Executive Bar The Bar 11:00 to 23:00; Sky Bar Escalier 22F. Walk: about 9 min Bar Martha, about 13 min Ebisu Yokocho, 16 min Bar Trench."
+  },
+  "pin:akihabaraRadioKaikan": {
+   "file": "pin-akihabaraRadioKaikan.mp3",
+   "hash": "ef75d91c8e57",
+   "text": "Akihabara Radio Kaikan (AmiAmi). 10-floor anime figure and collectibles landmark right outside Akihabara Station, home to AmiAmi."
+  },
+  "pin:mandarakeComplex": {
+   "file": "pin-mandarakeComplex.mp3",
+   "hash": "682c569734ea",
+   "text": "Mandarake Complex Akihabara. 8 floors of rare and vintage manga, figures, and anime collectibles on Akihabara Chuo-dori."
+  },
+  "pin:animateIkebukuro": {
+   "file": "pin-animateIkebukuro.mp3",
+   "hash": "b55700c521ce",
+   "text": "Animate Ikebukuro Flagship. World's largest 9-floor anime store, near Sunshine City and the west Ikebukuro nightlife area."
+  },
+  "pin:nakanoBroadway": {
+   "file": "pin-nakanoBroadway.mp3",
+   "hash": "82e55c0544da",
+   "text": "Nakano Broadway. Iconic multi-floor Mandarake vintage anime and figure mall, 1 stop (about 5 min) from Shinjuku on the JR Chuo Line."
+  },
+  "pin:shibuyaParco6F": {
+   "file": "pin-shibuyaParco6F.mp3",
+   "hash": "7eaca1fdef7f",
+   "text": "Shibuya PARCO 6F (Cyberspace Shibuya). Jump Shop (Chainsaw Man, One Piece, JJK), Nintendo Tokyo, Pokémon Center Shibuya, and Capcom Store on one floor."
+  },
+  "pin:musclegirls": {
+   "file": "pin-musclegirls.mp3",
+   "hash": "2138e17eec1c",
+   "text": "Muscle Girls Bar (Muscle Mommy Bar). Flex your nightlife plans at this lively Ikebukuro entertainment bar, where muscular women host guests with cheers, performances, and muscle-strength challenges. Ikebukuro, 2-41-2 Ikebukuro B1F, 4.7 stars (652 reviews), 5 to 11 PM, Closed Tue."
+  },
+  "pin:goldengai": {
+   "file": "pin-goldengai.mp3",
+   "hash": "19a892b12ff6",
+   "text": "Golden Gai and Omoide Yokocho, Shinjuku. Six narrow alleys packed with 200 plus glowing micro-bars (many 5 to 8 seats total) plus smoky yakitori lanes at Omoide Yokocho."
+  },
+  "pin:benfiddich": {
+   "file": "pin-benfiddich.mp3",
+   "hash": "478f97c9d1c2",
+   "text": "Bar BenFiddich. World's 50 Best farm-to-glass botanical cocktail temple by Hiroyasu Kayama, mortar-and-pestle herbs, house absinthe."
+  },
+  "pin:highfive": {
+   "file": "pin-highfive.mp3",
+   "hash": "f46410b3c3af",
+   "text": "Bar High Five. Legendary Ginza bespoke cocktail institution by Hidetsugu Ueno, hand-carved diamond ice and precision classics."
+  },
+  "pin:virtu": {
+   "file": "pin-virtu.mp3",
+   "hash": "9a5413664449",
+   "text": "Virtù, Four Seasons Otemachi 39F. Asia's 50 Best Parisian-Tokyo skyscraper bar overlooking the Imperial Palace, glamorous, spacious, and effortless for burnt-out nights."
+  },
+  "pin:sgclub": {
+   "file": "pin-sgclub.mp3",
+   "hash": "ee4c33fcfe0e",
+   "text": "The SG Club. Shingo Gokan's iconic two-floor Shibuya bar, Guzzle upstairs (lively, walk-in) and Sip downstairs (plush craft cocktails)."
+  },
+  "pin:bellwood": {
+   "file": "pin-bellwood.mp3",
+   "hash": "e035b3ef46c6",
+   "text": "The Bellwood. Asia's 50 Best modern kaiseki-inspired kissaten cocktail bar with playful Japanese flavor pairings."
+  },
+  "pin:trench": {
+   "file": "pin-trench.mp3",
+   "hash": "a2f9004ffa28",
+   "text": "Bar Trench. Intimate herbal and craft-bitters cocktail room in Ebisu."
+  },
+  "pin:peakbar": {
+   "file": "pin-peakbar.mp3",
+   "hash": "efec92e78b2a",
+   "text": "Peak Bar, New York Bar, Shinjuku. High-floor Shinjuku luxury hotel bar energy, ideal for easy pre-dinner meetups or burnt-out nights during the 7-night Tokyo finale."
+  },
+  "pin:yoroniku": {
+   "file": "pin-yoroniku.mp3",
+   "hash": "503c45bfc106",
+   "text": "Yoroniku, Yakiniku Jumbo. Tokyo's gold-standard truffle-and-wagyu yakiniku tasting course, silky chateaubriand, silk-roast, and shaved ice finale."
+  },
+  "pin:tsukiji": {
+   "file": "pin-tsukiji.mp3",
+   "hash": "2b5291aa8420",
+   "text": "Tsukiji Outer Market. Morning labyrinth of torched otoro, uni bowls, tamagoyaki, and matcha lattes."
+  },
+  "pin:shibuyacrossing": {
+   "file": "pin-shibuyacrossing.mp3",
+   "hash": "826feb4f2ebb",
+   "text": "Shibuya Crossing and Nonbei Yokocho. The world's most electric neon intersection, paired with Shibuya Sky views and lantern-lit Nonbei Yokocho."
+  },
+  "pin:sensoji": {
+   "file": "pin-sensoji.mp3",
+   "hash": "35a38e4bbaab",
+   "text": "Senso-ji Temple, Asakusa. Tokyo's oldest Buddhist temple, giant crimson Kaminarimon lantern, Nakamise market, and Skytree backdrop."
+  },
+  "pin:rezephone": {
+   "file": "pin-rezephone.mp3",
+   "hash": "17cc6f8ae122",
+   "text": "Reze and Denji Phone Booth (Chainsaw Man). Real-life Jinbocho phone booth along Hakusan-dori (1-44-11 Kanda Jinbocho) where fans recreate Denji and Reze's rain scene from Chainsaw Man: Reze Arc, 3 min from Jinbocho Exit A5, right by Onnazaka stairs."
+  },
+  "pin:onnazaka": {
+   "file": "pin-onnazaka.mp3",
+   "hash": "d3d4cca5902f",
+   "text": "Onnazaka Stairs (Chainsaw Man, Reze Arc). Historic 80-step Taisho-era stone stairway (2-4-7 Kanda Sarugakucho) featured in Chainsaw Man: Reze Arc, 4-minute walk from the Reze Phone Booth."
+  },
+  "pin:rezecafe": {
+   "file": "pin-rezecafe.mp3",
+   "hash": "dd716305a0e4",
+   "text": "Troisbagues Vertes, Reze's Cafe (Chainsaw Man). Classic Jinbocho kissaten (2-7-7 Kanda Sarugakucho) widely matched by fans to Reze's Cafe Crossroads, 1 block west of Onnazaka Stairs and 3 min from the Reze Phone Booth (retro alley cafe Kissa L is also 2 blocks away)."
+  },
+  "pin:tokyotower": {
+   "file": "pin-tokyotower.mp3",
+   "hash": "95c9122b45cd",
+   "text": "Tokyo Tower (333 m 3D Spire). Crimson-and-white glowing lattice icon anchoring Tokyo's skyline."
+  },
+  "pin:skytree": {
+   "file": "pin-skytree.mp3",
+   "hash": "84f938700052",
+   "text": "Tokyo Skytree (634 m 3D Spire). Japan's tallest tower glowing in electric cyan-violet above Asakusa."
+  },
+  "pin:disneyland": {
+   "file": "pin-disneyland.mp3",
+   "hash": "0eb4bfdeebc3",
+   "text": "Tokyo Disneyland. Classic Disney theme park centered on Cinderella Castle. Highlights: Cinderella Castle, Enchanted Tale of Beauty and the Beast, and Pooh's Hunny Hunt. Optional split day during Tokyo. Buy dated park tickets online in advance."
+  },
+  "pin:disneysea": {
+   "file": "pin-disneysea.mp3",
+   "hash": "6074573f77e2",
+   "text": "Tokyo DisneySea. Nautical Disney theme park beside Tokyo Disneyland. Highlights: Fantasy Springs, Mount Prometheus, and Journey to the Center of the Earth. Alcohol is served in the park. Optional split day during Tokyo. Buy dated park tickets online in advance."
+  },
+  "pin:haneda": {
+   "file": "pin-haneda.mp3",
+   "hash": "04fbc8a2ec58",
+   "text": "Tokyo Haneda Airport (HND to ATL). Departure hub for Delta D L 0 2 9 4 (HND to ATL), Sun May 30, 3:15 PM JST."
+  }
+ }
+}
