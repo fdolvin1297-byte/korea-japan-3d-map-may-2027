@@ -768,6 +768,228 @@
    "file": "pin-haneda.mp3",
    "hash": "04fbc8a2ec58",
    "text": "Tokyo Haneda Airport (HND to ATL). Departure hub for Delta D L 0 2 9 4 (HND to ATL), Sun May 30, 3:15 PM JST."
+  },
+  "intro0": {
+   "file": "intro0.mp3",
+   "hash": "7a12d536b0e6",
+   "text": "Ooh, look who finally picked something."
+  },
+  "intro2": {
+   "file": "intro2.mp3",
+   "hash": "70ac2e0b1194",
+   "text": "Mmm, trying to impress me?"
+  },
+  "intro1": {
+   "file": "intro1.mp3",
+   "hash": "51ce881b5df6",
+   "text": "Took you long enough, babe."
+  },
+  "intro3": {
+   "file": "intro3.mp3",
+   "hash": "6b5fa39cda49",
+   "text": "Fine, I'll tell you. But only because you're cute."
+  },
+  "intro4": {
+   "file": "intro4.mp3",
+   "hash": "a2395ab2b41d",
+   "text": "You picked this? Interesting. Go on."
+  },
+  "intro5": {
+   "file": "intro5.mp3",
+   "hash": "94472dd94368",
+   "text": "Okay, okay, I'm listening. Barely."
+  },
+  "intro6": {
+   "file": "intro6.mp3",
+   "hash": "ef49b724e956",
+   "text": "This one? Bold of you to assume I approve."
+  },
+  "bar0": {
+   "file": "bar0.mp3",
+   "hash": "2305557951e2",
+   "text": "Don't get too drunk without me, babe."
+  },
+  "bar1": {
+   "file": "bar1.mp3",
+   "hash": "9c3f68528e3f",
+   "text": "Bars again? Save me a seat, and a drink."
+  },
+  "bar2": {
+   "file": "bar2.mp3",
+   "hash": "f3b56fea5d22",
+   "text": "If you flirt with the bartender, I'll know."
+  },
+  "bar3": {
+   "file": "bar3.mp3",
+   "hash": "73be76b7bde5",
+   "text": "One drink, babe. Okay, maybe three."
+  },
+  "food0": {
+   "file": "food0.mp3",
+   "hash": "f8ffeb7113c5",
+   "text": "Korean BBQ? Now you're speaking my language."
+  },
+  "food1": {
+   "file": "food1.mp3",
+   "hash": "9a5a511ed766",
+   "text": "You and Korean BBQ, honestly. Obsessed."
+  },
+  "food2": {
+   "file": "food2.mp3",
+   "hash": "381687cb5f8f",
+   "text": "Order extra meat. I know you're going to anyway."
+  },
+  "food3": {
+   "file": "food3.mp3",
+   "hash": "07a1b5e39bea",
+   "text": "Food again? Save me a bite, greedy."
+  },
+  "hotel2": {
+   "file": "hotel2.mp3",
+   "hash": "d66498470fee",
+   "text": "Checking out the rooms? Smooth."
+  },
+  "hotel0": {
+   "file": "hotel0.mp3",
+   "hash": "c2f8f17c6f9f",
+   "text": "You booked us a room? Bold move, babe."
+  },
+  "hotel1": {
+   "file": "hotel1.mp3",
+   "hash": "08c6c1cc38c4",
+   "text": "A hotel, huh? Don't get any ideas. Okay, maybe a few."
+  },
+  "historic0": {
+   "file": "historic0.mp3",
+   "hash": "f70871d860a0",
+   "text": "Ugh, fine. Culture."
+  },
+  "historic2": {
+   "file": "historic2.mp3",
+   "hash": "eaca8929cdd8",
+   "text": "A temple. Cute. Now can we get BBQ?"
+  },
+  "tap0": {
+   "file": "tap0.mp3",
+   "hash": "467caa539b32",
+   "text": "Hey, eyes up here."
+  },
+  "tap1": {
+   "file": "tap1.mp3",
+   "hash": "657fa7fb41be",
+   "text": "What, you miss me?"
+  },
+  "tap2": {
+   "file": "tap2.mp3",
+   "hash": "66aa376d1cf6",
+   "text": "Careful, babe. I bite."
+  },
+  "historic1": {
+   "file": "historic1.mp3",
+   "hash": "6011f7a79ca5",
+   "text": "History? Thrilling. You owe me a drink after."
+  },
+  "tap3": {
+   "file": "tap3.mp3",
+   "hash": "ec3d1a5be6e7",
+   "text": "Touching me already? Needy."
+  },
+  "repeat0": {
+   "file": "repeat0.mp3",
+   "hash": "2b0092d4f0b8",
+   "text": "I just told you about this one."
+  },
+  "tap4": {
+   "file": "tap4.mp3",
+   "hash": "f48812b71d48",
+   "text": "Yes, I'm gorgeous. Focus on the map."
+  },
+  "repeat1": {
+   "file": "repeat1.mp3",
+   "hash": "c2cc3e75f891",
+   "text": "Impatient much? Same pin, babe."
+  },
+  "repeat2": {
+   "file": "repeat2.mp3",
+   "hash": "7035c87eb577",
+   "text": "Hello? I heard you the first time."
+  },
+  "city_fuji": {
+   "file": "city_fuji.mp3",
+   "hash": "d524e78c83ca",
+   "text": "Fuji. Big mountain. Try to keep up, babe."
+  },
+  "city_seoul": {
+   "file": "city_seoul.mp3",
+   "hash": "4dd821bbe23b",
+   "text": "Seoul, baby. Lanterns, soju, and me. Let's go."
+  },
+  "city_osaka": {
+   "file": "city_osaka.mp3",
+   "hash": "910739ae2970",
+   "text": "Osaka. Neon, street food, and zero excuses."
+  },
+  "city_kyoto": {
+   "file": "city_kyoto.mp3",
+   "hash": "6024866bc07c",
+   "text": "Kyoto. Pretty temples. Don't wander off without me."
+  },
+  "city_tokyo": {
+   "file": "city_tokyo.mp3",
+   "hash": "06b037f2a60a",
+   "text": "Tokyo. Bright lights everywhere. Eyes on me, remember?"
+  }
+ },
+ "attitude": {
+  "intro": [
+   "intro0",
+   "intro1",
+   "intro2",
+   "intro3",
+   "intro4",
+   "intro5",
+   "intro6"
+  ],
+  "bar": [
+   "bar0",
+   "bar1",
+   "bar2",
+   "bar3"
+  ],
+  "food": [
+   "food0",
+   "food1",
+   "food2",
+   "food3"
+  ],
+  "hotel": [
+   "hotel0",
+   "hotel1",
+   "hotel2"
+  ],
+  "historic": [
+   "historic0",
+   "historic1",
+   "historic2"
+  ],
+  "tap": [
+   "tap0",
+   "tap1",
+   "tap2",
+   "tap3",
+   "tap4"
+  ],
+  "repeat": [
+   "repeat0",
+   "repeat1",
+   "repeat2"
+  ],
+  "city": {
+   "seoul": "city_seoul",
+   "osaka": "city_osaka",
+   "kyoto": "city_kyoto",
+   "fuji": "city_fuji",
+   "tokyo": "city_tokyo"
   }
  }
 }

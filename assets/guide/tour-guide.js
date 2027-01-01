@@ -915,7 +915,7 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     stage.className = "kjg-stage";
     stage.title = "Tap 18 to say hi";
     stage.addEventListener("click", () => {
-      if (gl.loaded) speak(GREETING, { wave: true, clips: ["greeting"] });
+      if (gl.loaded) reactToTap();
     });
     card.appendChild(stage);
 
@@ -1537,6 +1537,19 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
       gl.mouthValues[v] += (target - gl.mouthValues[v]) * lerpSpeed;
       em.setValue(v, gl.mouthValues[v]);
     }
+
+    // Attitude expressions (smirk / joy / angry pout / mock-bored), layered over idle face
+    if (attitude.expr) {
+      if (performance.now() < attitude.expr.until) {
+        const k = attitude.expr.kind;
+        if (k === "smirk") { em.setValue("happy", 0.25); em.setValue("fun", 0.6); em.setValue("angry", 0); }
+        else if (k === "joy") { em.setValue("happy", 0.75); em.setValue("angry", 0); }
+        else if (k === "angry") { em.setValue("angry", 0.6); em.setValue("happy", 0); }
+        else if (k === "bored") { em.setValue("sad", 0.35); em.setValue("fun", 0.1); em.setValue("happy", 0); }
+      } else {
+        attitude.expr = null;
+      }
+    }
   }
 
   function animate() {
@@ -1584,9 +1597,7 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     } catch {}
     if (!info || !info.name) return null;
 
-    const leadIdx = pinLeadIdx++ % PIN_LEAD_INS.length;
-    const lead = PIN_LEAD_INS[leadIdx];
-    const parts = [lead, info.name + "."];
+    const parts = [info.name + "."];
     const sib1 = navEl.nextElementSibling;
     if (sib1 && sib1.textContent) {
       const vibe = sib1.textContent.trim();
@@ -1601,7 +1612,7 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
         }
       }
     }
-    return { id: info.id || info.name, name: info.name, text: parts.join(" "), leadIdx };
+    return { id: info.id || info.name, name: info.name, text: parts.join(" ") };
   }
 
   function checkPinSelection() {
@@ -1618,10 +1629,138 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
         const panel = nav.closest("[data-pin-summary-panel]") || nav.parentElement;
         const isBar = !!(panel && /LUXURY BARS|ALLEY & IZAKAYA/i.test(panel.textContent || ""));
         if (isBar) triggerBarReaction();
-        speak(data.text, { wave: false, kind: "pin", clips: ["lead" + data.leadIdx, data.id] });
+        speakPinWithAttitude(data, nav, isBar);
       }
     }
   }
+
+
+  // ---- Attitude pass: sassy intros, category reactions, tap / repeat-tap / neon-sign lines ----
+  const attitude = {
+    lastKey: null,
+    lastPinTap: { id: null, at: 0 },
+    lastPinSpoken: { id: null, at: 0 },
+    expr: null,          // { kind, until }
+    tapCount: 0
+  };
+
+  function pickNoRepeat(keys) {
+    if (!keys || !keys.length) return null;
+    let pool = keys.filter((k) => k !== attitude.lastKey);
+    if (!pool.length) pool = keys;
+    const k = pool[Math.floor(Math.random() * pool.length)];
+    attitude.lastKey = k;
+    return k;
+  }
+
+  function clipText(key, fallback) {
+    const m = speech.manifest;
+    return (m && m.clips && m.clips[key] && m.clips[key].text) || fallback || "";
+  }
+
+  function setReactionExpr(kind, ms) {
+    attitude.expr = { kind, until: performance.now() + (ms || 3200) };
+  }
+
+  function pinCategory(nav, isBar) {
+    const panel = nav.closest("[data-pin-summary-panel]") || nav.parentElement;
+    const head = panel ? (panel.textContent || "").slice(0, 400).toUpperCase() : "";
+    if (isBar || /LUXURY BARS|ALLEY & IZAKAYA/.test(head)) return "bar";
+    if (/FOOD & WAGYU\/KBBQ|FOOD & WAGYU/.test(head)) return "food";
+    if (/HOTELS & TRANSIT/.test(head)) return "hotel";
+    if (/HISTORIC & SIGHTS/.test(head)) return "historic";
+    return null;
+  }
+
+  function speakPinWithAttitude(data, nav, isBar) {
+    const groups = (speech.manifest && speech.manifest.attitude) || null;
+    const cat = pinCategory(nav, isBar);
+    let leadKey = null;
+    if (groups) {
+      const useCat = cat && groups[cat] && Math.random() < 0.65;
+      if (useCat) leadKey = pickNoRepeat(groups[cat]);
+      else leadKey = pickNoRepeat(["lead0", "lead1", "lead2", "lead3", "lead4", "lead5"].concat(groups.intro || []));
+    } else {
+      leadKey = "lead" + (pinLeadIdx++ % PIN_LEAD_INS.length);
+    }
+    const lead = clipText(leadKey, "");
+    if (cat === "bar" || isBar) { triggerBarReaction(); setReactionExpr("smirk", 3200); }
+    else if (cat === "food") { setReactionExpr("joy", 3200); anim.talkGesture = "expressiveTalk"; }
+    else if (cat === "hotel") { setReactionExpr("smirk", 3400); startReaction("barPeace", 2.2); }
+    else if (cat === "historic") { setReactionExpr("bored", 3400); }
+    else setReactionExpr("smirk", 2200);
+    const text = (lead ? lead + " " : "") + data.text;
+    speak(text, { wave: false, kind: "pin", clips: leadKey ? [leadKey, data.id] : [data.id] });
+    attitude.lastPinSpoken = { id: data.id, at: Date.now() };
+  }
+
+  function reactToTap() {
+    const groups = (speech.manifest && speech.manifest.attitude) || null;
+    const key = groups ? pickNoRepeat(groups.tap) : null;
+    const text = key ? clipText(key, GREETING) : GREETING;
+    const moods = ["smirk", "joy", "angry"];
+    const mood = moods[attitude.tapCount++ % moods.length];
+    setReactionExpr(mood, 3000);
+    if (mood === "angry") startReaction("pout", 2.4);
+    else if (mood === "smirk") startReaction("barPeace", 2.0);
+    else triggerWave(2.2);
+    speak(text, { wave: mood === "joy", kind: "tap", clips: key ? [key] : ["greeting"] });
+  }
+
+  function speakRepeatTap() {
+    const groups = (speech.manifest && speech.manifest.attitude) || null;
+    if (!groups || !state.visible) return;
+    const key = pickNoRepeat(groups.repeat);
+    setReactionExpr("angry", 2600);
+    startReaction("pout", 2.4);
+    speak(clipText(key, "I just told you about this one."), { wave: false, kind: "repeat", clips: [key] });
+  }
+
+  function speakCityHype(city) {
+    const groups = (speech.manifest && speech.manifest.attitude) || null;
+    if (!groups || !groups.city || !groups.city[city] || !state.visible) return;
+    const key = groups.city[city];
+    attitude.lastKey = key;
+    setReactionExpr("joy", 3600);
+    speak(clipText(key, ""), { wave: true, kind: "city", clips: [key] });
+  }
+
+  // Load manifest early so attitude lines are known before the first pin tap
+  loadManifest();
+
+  window.addEventListener("kj-neon-sign", (e) => {
+    const city = e && e.detail && e.detail.city;
+    if (city) speakCityHype(city);
+  });
+
+  // Quick repeat-tap on the same pin -> impatient line
+  document.addEventListener("click", (e) => {
+    const t = e.target && e.target.closest ? e.target.closest("button, [data-pin-nav]") : null;
+    if (!t) return;
+    if (t.closest("[data-tour-guide], [data-neon-sign], [data-hscroll-row], [data-district-controls]")) return;
+    const label = (t.getAttribute("aria-label") || "").trim();
+    const txt = (t.textContent || "").trim();
+    const nav = document.querySelector("[data-pin-nav]");
+    if (!nav) return;
+    let info = null;
+    try { info = JSON.parse(nav.getAttribute("data-pin-nav") || "null"); } catch {}
+    if (!info || !info.name) return;
+    const id = info.id || info.name;
+    const matches = (label && (label === info.name || label.indexOf(info.name) === 0)) || (txt && txt.indexOf(info.name) === 0);
+    if (!matches) return;
+    // Only count if this pin was already the selected one before this click
+    if (id === lastPinId && id === attitude.lastPinSpoken.id) {
+      const now = Date.now();
+      const sinceTap = attitude.lastPinTap.at ? now - attitude.lastPinTap.at : Infinity;
+      const sinceSpoken = attitude.lastPinSpoken.at ? now - attitude.lastPinSpoken.at : Infinity;
+      if (sinceTap < 4000 || sinceSpoken < 4000) {
+        attitude.lastPinTap = { id, at: now };
+        speakRepeatTap();
+        return;
+      }
+    }
+    attitude.lastPinTap = { id, at: Date.now() };
+  }, true);
 
   // Bootstrap once DOM & map viewport are ready
   function boot() {
@@ -1673,6 +1812,9 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     triggerBarReaction,
     triggerPout,
     triggerPpkTwirl,
+    attitude,
+    reactToTap,
+    speakCityHype,
     setIdleVariant(v) { if (IDLE_VARIANTS.includes(v)) { anim.reaction = null; anim.idleVariant = v; anim.nextIdleSwitch = 12; } },
     setTalkGesture(g) { if (TALK_GESTURES.includes(g)) { anim.talkGesture = g; anim.nextTalkSwitch = 8; } },
     stopSpeaking,
