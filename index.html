@@ -32,6 +32,15 @@ html, body { touch-action: manipulation; } button { touch-action: manipulation; 
 }
 
 </style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.3.3/lib/three-vrm.module.min.js"
+  }
+}
+</script>
 </head>
 <body>
 <div id="root"></div>
@@ -2731,5 +2740,6 @@ react/cjs/react-jsx-runtime.production.js:
   else init();
 })();
 </script>
+<script type="module" src="assets/guide/tour-guide.js"></script>
 </body>
 </html>
