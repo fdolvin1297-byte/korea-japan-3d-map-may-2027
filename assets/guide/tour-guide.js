@@ -1669,6 +1669,7 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     if (/FOOD & WAGYU\/KBBQ|FOOD & WAGYU/.test(head)) return "food";
     if (/HOTELS & TRANSIT/.test(head)) return "hotel";
     if (/HISTORIC & SIGHTS/.test(head)) return "historic";
+    if (/SPORTS/.test(head)) return "sports";
     return null;
   }
 
@@ -1677,7 +1678,7 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     const cat = pinCategory(nav, isBar);
     let leadKey = null;
     if (groups) {
-      const useCat = cat && groups[cat] && Math.random() < 0.65;
+      const useCat = cat && groups[cat] && Math.random() < (cat === "sports" ? 0.85 : 0.65);
       if (useCat) leadKey = pickNoRepeat(groups[cat]);
       else leadKey = pickNoRepeat(["lead0", "lead1", "lead2", "lead3", "lead4", "lead5"].concat(groups.intro || []));
     } else {
@@ -1688,8 +1689,10 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     else if (cat === "food") { setReactionExpr("joy", 3200); anim.talkGesture = "expressiveTalk"; }
     else if (cat === "hotel") { setReactionExpr("smirk", 3400); startReaction("barPeace", 2.2); }
     else if (cat === "historic") { setReactionExpr("bored", 3400); }
+    else if (cat === "sports") { setReactionExpr("smirk", 3200); startReaction("barPeace", 2.2); }
     else setReactionExpr("smirk", 2200);
-    const text = (lead ? lead + " " : "") + data.text;
+    const spokenBody = data.id === "tokyodome" ? clipText("pin:tokyodome", data.text) : data.text;
+    const text = (lead ? lead + " " : "") + spokenBody;
     speak(text, { wave: false, kind: "pin", clips: leadKey ? [leadKey, data.id] : [data.id] });
     attitude.lastPinSpoken = { id: data.id, at: Date.now() };
   }

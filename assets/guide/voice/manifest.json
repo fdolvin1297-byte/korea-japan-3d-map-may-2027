@@ -131,7 +131,8 @@
   "skytree": "pin:skytree",
   "disneyland": "pin:disneyland",
   "disneysea": "pin:disneysea",
-  "haneda": "pin:haneda"
+  "haneda": "pin:haneda",
+  "tokyodome": "pin:tokyodome"
  },
  "clips": {
   "greeting": {
@@ -938,6 +939,21 @@
    "file": "city_tokyo.mp3",
    "hash": "06b037f2a60a",
    "text": "Tokyo. Bright lights everywhere. Eyes on me, remember?"
+  },
+  "pin:tokyodome": {
+   "file": "pin-tokyodome.mp3",
+   "hash": "9aa418e17823",
+   "text": "Tokyo Dome, babe. Baseball, backpack beers, and you acting like you know the rules. Adorable."
+  },
+  "sports0": {
+   "file": "sports0.mp3",
+   "hash": "12a6dd4cb7fc",
+   "text": "Baseball and beer? Don't get distracted by the beer girls, babe."
+  },
+  "sports1": {
+   "file": "sports1.mp3",
+   "hash": "4a3e4af07082",
+   "text": "A Giants game? Cute. You're still watching me between innings."
   }
  },
  "attitude": {
@@ -990,6 +1006,10 @@
    "kyoto": "city_kyoto",
    "fuji": "city_fuji",
    "tokyo": "city_tokyo"
-  }
+  },
+  "sports": [
+   "sports0",
+   "sports1"
+  ]
  }
 }
