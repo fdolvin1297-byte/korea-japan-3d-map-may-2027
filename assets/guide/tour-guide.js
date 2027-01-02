@@ -98,8 +98,8 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     }
     .kjg-card {
       pointer-events: auto;
-      width: 212px;
-      height: 292px;
+      width: 268px;
+      height: 368px;
       border-radius: 16px;
       background: radial-gradient(circle at 50% 35%, rgba(40, 24, 68, 0.86), rgba(7, 10, 24, 0.92));
       border: 1.5px solid rgba(255, 122, 229, 0.52);
@@ -595,8 +595,11 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     hideBubbleLater(3200);
     if (wasPin && state.visible && !state.minimized && gl.loaded) {
       anim.pinsFinished++;
-      // Tasteful occasional PPK twirl flourish (~every 2nd/3rd pin)
-      if (anim.pinsFinished % 2 === 0) {
+      if (anim.reaction === "foodCheer") {
+        // keep the food jump/clap
+      } else if (anim.pinsFinished % 3 === 0) {
+        triggerBlowKiss(2.5);
+      } else if (anim.pinsFinished % 2 === 0) {
         triggerPpkTwirl();
       }
     }
@@ -668,7 +671,8 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 
     const caption = clean.length > 210 ? clean.slice(0, 207) + "\u2026" : clean;
     showBubble(caption, 0);
-    if (opts.wave) triggerWave(2.6);
+    if (opts.kiss) triggerBlowKiss(2.6);
+    else if (opts.wave) triggerWave(2.6);
 
     speech.speaking = true;
     speech.currentKind = opts.kind || null;
@@ -779,6 +783,16 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 
   function triggerWave(duration = 2.6) {
     gl.waveTimer = Math.max(gl.waveTimer, duration);
+  }
+
+  function triggerBlowKiss(duration = 2.6) {
+    gl.waveTimer = 0;
+    startReaction("blowKiss", duration);
+  }
+
+  function triggerDance(duration = 5.2) {
+    gl.waveTimer = 0;
+    startReaction("dance", duration);
   }
 
   function applyVisibilityAndState() {
@@ -1067,8 +1081,9 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
             gl.handPpk = handPpk;
           }
 
-          // Confirm VRM spring bones (hair + bust) are active
+          // Confirm VRM spring bones (hair + bust) are active, then loosen them so jiggle reads in the small card
           gl.springBoneCount = vrm.springBoneManager ? vrm.springBoneManager.joints.size : 0;
+          gl.springTune = tuneSpringBones(vrm);
 
           if (ui.status) ui.status.classList.add("done");
 
@@ -1078,12 +1093,12 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 
           if (!gl.greeted) {
             gl.greeted = true;
-            triggerWave(2.8);
+            triggerBlowKiss(2.8);
             if (speech.unlocked) {
-              speak(GREETING, { wave: true, clips: ["greeting"] });
+              speak(GREETING, { kiss: true, clips: ["greeting"] });
             } else {
               // Show greeting bubble & animate mouth immediately; also queue voice if user taps soon
-              speak(GREETING, { wave: true, clips: ["greeting"] });
+              speak(GREETING, { kiss: true, clips: ["greeting"] });
               speech.pendingGreeting = false;
             }
           }
@@ -1116,8 +1131,35 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     }
   }
 
+
+  function tuneSpringBones(vrm) {
+    const mgr = vrm && vrm.springBoneManager;
+    if (!mgr) return { bust: 0, hair: 0 };
+    const before = [];
+    let bust = 0, hair = 0;
+    for (const joint of mgr.joints) {
+      const name = joint.bone && joint.bone.name || "";
+      const st = joint.settings;
+      if (!st) continue;
+      before.push({ name, stiffness: st.stiffness, dragForce: st.dragForce, gravityPower: st.gravityPower });
+      if (name.includes("Bust")) {
+        st.stiffness = 0.16;
+        st.dragForce = 0.018;
+        st.gravityPower = 0.42;
+        bust++;
+      } else if (name.includes("Hair")) {
+        st.stiffness = Math.min(st.stiffness, 0.16);
+        st.dragForce = 0.14;
+        st.gravityPower = Math.max(st.gravityPower || 0, 0.10);
+        hair++;
+      }
+    }
+    gl.springBefore = before;
+    return { bust, hair, straps: 0, note: "no strap/skirt spring bones on this model" };
+  }
+
   // ---- Animation State Machine & Smooth Pose Blender ------------------
-  const IDLE_VARIANTS = ["bouncySway", "handOnHip", "fixHair", "checkNails"];
+  const IDLE_VARIANTS = ["bouncySway", "handOnHip", "fixHair", "checkNails", "hairFlip"];
   const TALK_GESTURES = ["pointToMap", "expressiveTalk", "hipPoint"];
 
   const anim = {
@@ -1131,6 +1173,8 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     lastInteractionAt: Date.now(),
     poutCooldownUntil: 0,
     pinsFinished: 0,
+    nextDanceIn: 48,
+    danceCooldown: 0,
     twirlAngle: 0,
     boneState: new Map()   // boneName -> { x, y, z }
   };
@@ -1246,6 +1290,7 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
         const choices = IDLE_VARIANTS.filter((x) => x !== anim.idleVariant);
         anim.idleVariant = choices[Math.floor(Math.random() * choices.length)];
         anim.nextIdleSwitch = 6 + Math.random() * 6;
+        if (anim.idleVariant === "hairFlip") startReaction("hairFlip", 2.8);
       }
     }
 
@@ -1259,6 +1304,14 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
       }
     }
 
+    if (!speech.speaking && !anim.reaction && state.visible && !state.minimized) {
+      anim.nextDanceIn -= dt;
+      if (anim.nextDanceIn <= 0) {
+        startReaction("dance", 5.2);
+        anim.nextDanceIn = 45 + Math.random() * 15;
+      }
+    }
+
     const breath = Math.sin(t * 2.15);
     const sway = Math.sin(t * 1.05);
     const bounce = Math.abs(Math.sin(t * 2.35));
@@ -1267,9 +1320,24 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     // Gentle bouncier vertical hip rhythm to wake hair & bust spring bones naturally
     const hipsNode = vrm.humanoid.getNormalizedBoneNode("hips");
     if (hipsNode && typeof gl.baseHipY === "number") {
-      const bounceAmp = anim.reaction === "pout" ? 0.002 : (speech.speaking ? 0.007 + amp * 0.005 : (anim.idleVariant === "bouncySway" ? 0.01 : 0.005));
-      hipsNode.position.y = gl.baseHipY + bounce * bounceAmp;
-      hipsNode.position.x = sway * (anim.idleVariant === "handOnHip" ? 0.016 : 0.009);
+      let bounceAmp = anim.reaction === "pout" ? 0.006 : (speech.speaking ? 0.028 + amp * 0.012 : 0.038);
+      let bounceWave = bounce;
+      if (anim.reaction === "dance") {
+        bounceAmp = 0.046;
+        bounceWave = Math.abs(Math.sin(t * 6.4));
+      } else if (anim.reaction === "foodCheer") {
+        bounceAmp = 0.055;
+        bounceWave = Math.abs(Math.sin(t * 7.2));
+      } else if (anim.reaction === "hairFlip") {
+        bounceAmp = 0.03;
+      } else if (speech.speaking) {
+        bounceWave = Math.abs(Math.sin(t * 5.4));
+      } else {
+        bounceWave = Math.abs(Math.sin(t * 3.15));
+      }
+      hipsNode.position.y = gl.baseHipY + bounceWave * bounceAmp;
+      const swayAmp = anim.reaction === "dance" ? 0.034 : (anim.idleVariant === "handOnHip" ? 0.022 : 0.016);
+      hipsNode.position.x = Math.sin(t * (anim.reaction === "dance" ? 3.4 : 1.35)) * swayAmp;
     }
 
     // Default relaxed pose targets
@@ -1297,7 +1365,66 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     let showHandPpk = false;
 
     // 1. Apply active reaction (highest priority)
-    if (anim.reaction === "wave") {
+    if (anim.reaction === "hairFlip") {
+      const prog = 1 - anim.reactionTimer / Math.max(0.01, anim.reactionDuration);
+      const toss = Math.sin(Math.min(1, prog / 0.55) * Math.PI);
+      const sweep = Math.sin(Math.min(1, prog / 0.7) * Math.PI);
+      head = [-0.18 * toss, 0.55 * toss, -0.42 * toss];
+      neck = [-0.06 * toss, 0.22 * toss, -0.16 * toss];
+      spine = [0.02, 0.12 * toss, 0.06 * toss];
+      hips = [0, -0.10 * toss, 0.05 * toss];
+      rUpper = [-0.85 * sweep, 0.35 * sweep, 0.55 + 0.35 * sweep];
+      rLower = [0.25, 0.55, 1.85 + 0.25 * sweep];
+      rHand = [0.2, -0.4, -0.25];
+      lUpper = [0.10, 0.08, 1.05];
+      lLower = [0.08, 0.24, 0.18];
+    } else if (anim.reaction === "blowKiss") {
+      const prog = 1 - anim.reactionTimer / Math.max(0.01, anim.reactionDuration);
+      const toMouth = prog < 0.42 ? prog / 0.42 : (prog < 0.62 ? 1 : Math.max(0, 1 - (prog - 0.62) / 0.28));
+      const blow = prog > 0.48 ? Math.min(1, (prog - 0.48) / 0.28) : 0;
+      head = [-0.06, 0.10, -0.12];
+      // hand to lips, then push the kiss forward
+      // hand to the lips (p17), then push the kiss forward toward the viewer (b40)
+      rUpper = [-1.4, 0.2, 1.0];
+      rLower = [0.15 - 0.05 * blow, 0.7, 2.4 - 0.8 * blow];
+      if (prog < 0.18) {
+        const k = prog / 0.18;
+        rUpper = [-0.3 - 1.1 * k, 0.15 + 0.05 * k, 0.1 + 0.9 * k];
+        rLower = [0.18, 0.5 + 0.2 * k, 1.3 + 1.1 * k];
+      }
+      rHand = [0.05, -0.15, 0.05];
+      rHand = [0.15, -0.2, -0.1];
+      lUpper = [0.10, 0.10, 0.95];
+      lLower = [0.16, 0.42, 0.55];
+      hips = [0, 0.06, 0.04];
+    } else if (anim.reaction === "dance") {
+      const beat = Math.sin(t * 6.4);
+      const swayD = Math.sin(t * 3.2);
+      hips = [0.04 * beat, 0.28 * swayD, 0.16 * swayD];
+      spine = [0.04, -0.16 * swayD, -0.10 * swayD];
+      chest = [0.03 * beat, 0.08 * swayD, 0];
+      head = [-0.04, 0.18 * swayD, -0.10 * swayD];
+      lUpper = [-1.15 - 0.35 * Math.max(0, beat), 0.2, 0.15 + 0.25 * swayD];
+      lLower = [0.1, 0.35, 0.45 + 0.4 * beat];
+      rUpper = [-1.15 + 0.35 * Math.min(0, beat), -0.2, -0.15 - 0.25 * swayD];
+      rLower = [0.1, -0.35, -0.45 + 0.4 * beat];
+      lLeg = [0.08 * beat, 0.10, 0.06];
+      rLeg = [-0.08 * beat, -0.10, -0.06];
+    } else if (anim.reaction === "foodCheer") {
+      const clap = Math.abs(Math.sin(t * 8.5));
+      const hop = Math.abs(Math.sin(t * 7.2));
+      hips = [0, 0.04 * Math.sin(t * 5), 0];
+      spine = [0.02 - 0.04 * hop, 0, 0];
+      head = [-0.08, 0, 0];
+      // clap in front of the chest: hands meet, then open a little
+      const open = 1 - clap;
+      lUpper = [-1.2, -1.0 + 0.25 * open, -0.7 - 0.15 * open];
+      lLower = [0.1, -0.6, -0.8 - 0.35 * open];
+      rUpper = [-1.2, 1.0 - 0.25 * open, 0.7 + 0.15 * open];
+      rLower = [0.1, 0.6, 0.8 + 0.35 * open];
+      lHand = [0.1, 0.2, -0.2];
+      rHand = [0.1, -0.2, 0.2];
+    } else if (anim.reaction === "wave") {
       const waveOsc = Math.sin(t * 10.5);
       rUpper = [-0.22, 0.18, 0.28];
       rLower = [0.1, 0.35, 1.48 + waveOsc * 0.28];
@@ -1357,6 +1484,9 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
       neck = [nod * 0.45, Math.sin(t * 1.1) * 0.05, Math.sin(t * 0.9) * 0.03];
       head = [-0.02 + nod, Math.sin(t * 0.95) * 0.07, Math.sin(t * 1.1) * 0.05];
 
+      const shimmy = Math.sin(t * 9.5) * 0.16;
+      lShoulder = [0, 0, 0.04 + shimmy];
+      rShoulder = [0, 0, -0.04 + shimmy];
       if (anim.talkGesture === "pointToMap") {
         // Point off-panel toward the 3D map (her left = viewer's right!)
         spine = [0.03, -0.09, -0.03];
@@ -1686,7 +1816,7 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     }
     const lead = clipText(leadKey, "");
     if (cat === "bar" || isBar) { triggerBarReaction(); setReactionExpr("smirk", 3200); }
-    else if (cat === "food") { setReactionExpr("joy", 3200); anim.talkGesture = "expressiveTalk"; }
+    else if (cat === "food") { setReactionExpr("joy", 3200); gl.waveTimer = 0; startReaction("foodCheer", 3.0); }
     else if (cat === "hotel") { setReactionExpr("smirk", 3400); startReaction("barPeace", 2.2); }
     else if (cat === "historic") { setReactionExpr("bored", 3400); }
     else if (cat === "sports") { setReactionExpr("smirk", 3200); startReaction("barPeace", 2.2); }
@@ -1725,7 +1855,8 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     const key = groups.city[city];
     attitude.lastKey = key;
     setReactionExpr("joy", 3600);
-    speak(clipText(key, ""), { wave: true, kind: "city", clips: [key] });
+    triggerDance(5.2);
+    speak(clipText(key, ""), { wave: false, kind: "city", clips: [key] });
   }
 
   // Load manifest early so attitude lines are known before the first pin tap
@@ -1812,6 +1943,8 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
     speak,
     anim,
     triggerWave,
+    triggerBlowKiss,
+    triggerDance,
     triggerBarReaction,
     triggerPout,
     triggerPpkTwirl,
