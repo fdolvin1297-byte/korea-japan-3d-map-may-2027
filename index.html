@@ -1780,8 +1780,12 @@ react/cjs/react-jsx-runtime.production.js:
     ".kjgps-nav button.kjgps-nav-walk{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:1 1 auto;min-height:44px;max-width:100%;padding:6px 11px;border-radius:8px;border:1px solid rgba(123,232,224,.7);background:rgba(42,190,180,.18);color:#A6FFF8;font:600 12px/1.15 inherit;cursor:pointer;white-space:nowrap;box-sizing:border-box}" +
     ".kjgps-nav button.kjgps-nav-walk:hover,.kjgps-nav button.kjgps-nav-walk:active{background:rgba(123,232,224,.28)}" +
     ".kjgps-nav button.kjgps-nav-walk.loading{opacity:.72;cursor:wait}" +
-    ".kjgps-route-banner{position:fixed;left:12px;bottom:14px;z-index:9999;max-width:min(380px,calc(100vw - 24px));background:rgba(12,17,28,.93);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(56,242,255,.55);border-radius:12px;box-shadow:0 8px 26px rgba(0,0,0,.55);color:#E8F6FF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:10px 12px;display:none}" +
+    ".kjgps-route-banner{box-sizing:border-box;position:fixed;left:12px;bottom:14px;z-index:9999;max-width:min(380px,calc(100vw - 24px));background:rgba(12,17,28,.93);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(56,242,255,.55);border-radius:12px;box-shadow:0 8px 26px rgba(0,0,0,.55);color:#E8F6FF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:10px 12px;display:none}" +
     ".kjgps-route-head{display:flex;align-items:center;justify-content:space-between;gap:8px}" +
+    ".kjgps-route-close{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;margin:-5px -4px -5px 0;padding:0;border:1px solid rgba(255,255,255,.4);border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font:700 16px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;cursor:pointer;touch-action:manipulation}" +
+    ".kjgps-route-close:hover,.kjgps-route-close:active{background:rgba(255,255,255,.22)}" +
+    ".kjgps-route-close:focus-visible{outline:2px solid #8CF6FF;outline-offset:2px}" +
+    "@media(max-width:600px){.kjgps-route-banner{max-width:calc(100vw - 76px)}}" +
     ".kjgps-route-title{font-size:12.5px;font-weight:700;color:#8CF6FF;line-height:1.25}" +
     ".kjgps-route-meta{font-size:11.5px;color:#C8DCFA;margin-top:3px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}" +
     ".kjgps-route-actions{display:flex;gap:6px;align-items:center;margin-top:7px;flex-wrap:wrap}" +
@@ -2001,6 +2005,10 @@ react/cjs/react-jsx-runtime.production.js:
     osaka: { lat: 34.6687, lng: 135.5013, label: "Dotonbori", hub: { lat: 34.6873, lng: 135.5262, label: "Osaka Castle" } }
   };
   var routeBannerEl = null;
+  var activeWalk = null;
+  var walkSeq = 0;
+  var lastWalkSelection = null;
+  var walkButtons = [];
 
   function haversineMeters(lat1, lng1, lat2, lng2) {
     var R = 6371000, dLat = (lat2 - lat1) * Math.PI / 180, dLng = (lng2 - lng1) * Math.PI / 180;
@@ -2041,10 +2049,74 @@ react/cjs/react-jsx-runtime.production.js:
     return { lat: base.lat, lng: base.lng, label: base.label };
   }
 
-  function clearWalkRoute() {
-    window.__kjWalkRoute = null;
-    if (routeBannerEl) routeBannerEl.style.display = "none";
+  function sameWalkDest(a, lat, lng, name) {
+    return !!a && Number(a.lat) === Number(lat) && Number(a.lng) === Number(lng) && a.name === String(name || "Destination");
   }
+
+  function syncWalkButtons() {
+    walkButtons = walkButtons.filter(function (b) { return b.isConnected || !b._kjWasConnected; });
+    walkButtons.forEach(function (b) {
+      if (b.isConnected) b._kjWasConnected = true;
+      var d = b._kjWalkDest;
+      var on = !!d && sameWalkDest(activeWalk, d.lat, d.lng, d.name);
+      var text = on ? "Hide Walk Route" : "Show Walk Route";
+      if (b.textContent !== text) b.textContent = text;
+      var pressed = on ? "true" : "false";
+      if (b.getAttribute("aria-pressed") !== pressed) b.setAttribute("aria-pressed", pressed);
+      var loading = on && !!activeWalk.loading;
+      if (b.classList.contains("loading") !== loading) b.classList.toggle("loading", loading);
+    });
+  }
+
+  function clearWalkRoute(event) {
+    var hadRoute = !!activeWalk || !!window.__kjWalkRoute;
+    walkSeq++;
+    if (activeWalk && activeWalk.ctrl) {
+      try { activeWalk.ctrl.abort(); } catch (e) {}
+    }
+    if (activeWalk && activeWalk.timeout) activeWalk.timeout();
+    activeWalk = null;
+    window.__kjWalkRoute = null;
+    if (routeBannerEl) {
+      routeBannerEl.style.display = "none";
+      routeBannerEl.textContent = "";
+    }
+    syncWalkButtons();
+    if (hadRoute) {
+      window.dispatchEvent(new CustomEvent("kj-walk-route-cleared", {
+        detail: { restoreSummary: !(event && event.selectionChange) }
+      }));
+    }
+  }
+
+  function selectedWalkPin() {
+    var slots = $all("[data-pin-nav]");
+    if (!slots.length) return null;
+    var raw = slots[0].getAttribute("data-pin-nav");
+    try {
+      var v = JSON.parse(raw);
+      return JSON.stringify([v.id || "", v.city || "", v.lat, v.lng, v.name || ""]);
+    } catch (e) { return raw; }
+  }
+
+  function trackWalkSelection() {
+    var key = selectedWalkPin();
+    if (key !== lastWalkSelection) {
+      // Selecting another pin only opens its summary. A new route requires an explicit tap.
+      if (activeWalk && (key !== activeWalk.selection || key === null)) {
+        // Closing a summary leaves the route available; switching to another pin clears it.
+        if (key !== null) clearWalkRoute({ selectionChange: true });
+      }
+      lastWalkSelection = key;
+    }
+    syncWalkButtons();
+  }
+
+  window.addEventListener("keydown", function (e) {
+    if ((e.key === "Escape" || e.key === "Esc") && (activeWalk || window.__kjWalkRoute)) {
+      clearWalkRoute();
+    }
+  }, true);
 
   function ensureRouteBanner() {
     if (routeBannerEl && routeBannerEl.isConnected) return routeBannerEl;
@@ -2061,12 +2133,22 @@ react/cjs/react-jsx-runtime.production.js:
     box.textContent = "";
     var head = el("div", { "class": "kjgps-route-head" });
     head.appendChild(el("div", { "class": "kjgps-route-title", text: "Walking from " + route.fromLabel + " \u2192 " + route.toLabel }));
+    var closeBtn = el("button", { type: "button", "class": "kjgps-route-close", text: "✕", "aria-label": "Clear walking route", title: "Clear walking route" });
+    closeBtn.addEventListener("click", function () { clearWalkRoute(); });
+    head.appendChild(closeBtn);
     box.appendChild(head);
+
+    if (route.loading) {
+      box.appendChild(el("div", { "class": "kjgps-route-meta", text: "Finding walking route…" }));
+      box.style.display = "block";
+      return;
+    }
 
     var meta = el("div", { "class": "kjgps-route-meta" });
     meta.appendChild(el("span", { text: "\u{1F6B6} " + route.walkMin + " min" }));
     meta.appendChild(el("span", { text: "\xB7 " + formatDist(route.distanceM) }));
     if (route.dashed) meta.appendChild(el("span", { text: "\xB7 Straight-line estimate" }));
+    else if (route.fallback) meta.appendChild(el("span", { text: "· Fallback road route" }));
     box.appendChild(meta);
 
     var actions = el("div", { "class": "kjgps-route-actions" });
@@ -2082,50 +2164,95 @@ react/cjs/react-jsx-runtime.production.js:
       });
       actions.appendChild(toggleBtn);
     }
-    var clearBtn = el("button", { type: "button", "class": "kjgps-route-pill clear", text: "Clear Route" });
-    clearBtn.addEventListener("click", clearWalkRoute);
-    actions.appendChild(clearBtn);
-    box.appendChild(actions);
+    if (actions.childNodes.length && !route.dashed && !route.fallback) {
+      actions.style.marginTop = "0";
+      actions.style.marginLeft = "auto";
+      meta.appendChild(actions);
+    } else box.appendChild(actions);
     if (route.steps && route.steps.length) box.appendChild(stepsList);
     box.style.display = "block";
   }
 
   function showWalkRoute(destLat, destLng, destName, city, btnEl) {
     var origin = pickWalkOrigin(destLat, destLng, city);
-    if (btnEl) { btnEl.classList.add("loading"); btnEl.textContent = "Routing\u2026"; }
-    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
-    var url = "https://router.project-osrm.org/route/v1/foot/" +
-      origin.lng + "," + origin.lat + ";" + destLng + "," + destLat +
-      "?overview=full&geometries=geojson&steps=true";
+    clearWalkRoute({ selectionChange: true });
+    var seq = ++walkSeq;
+    var current = {
+      lat: destLat, lng: destLng, name: String(destName || "Destination"),
+      selection: selectedWalkPin(), loading: true, ctrl: null, timeout: null
+    };
+    lastWalkSelection = current.selection;
+    activeWalk = current;
+    renderRouteBanner({ loading: true, fromLabel: origin.label, toLabel: destName });
+    syncWalkButtons();
 
-    fetch(url, ctrl ? { signal: ctrl.signal } : undefined)
-      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then(function (data) {
-        if (timer) clearTimeout(timer);
-        if (!data || !data.routes || !data.routes.length) throw new Error("No route");
-        var rt = data.routes[0];
-        var pts = (rt.geometry && rt.geometry.coordinates || []).map(function (c) { return [c[1], c[0]]; });
-        if (pts.length < 2) throw new Error("Short geometry");
-        var rawSteps = (rt.legs && rt.legs[0] && rt.legs[0].steps) || [];
-        var steps = rawSteps.map(formatStep).filter(Boolean);
-        var routeObj = {
-          pts: pts,
-          dashed: false,
-          fromLabel: origin.label,
-          toLabel: destName,
-          distanceM: rt.distance || haversineMeters(origin.lat, origin.lng, destLat, destLng),
-          walkMin: Math.max(1, Math.round((rt.distance || haversineMeters(origin.lat, origin.lng, destLat, destLng)) / 80)),
-          steps: steps.length ? steps : ["Follow glowing street path to " + destName]
-        };
-        window.__kjWalkRoute = routeObj;
-        renderRouteBanner(routeObj);
-      })
+    var coords = origin.lng + "," + origin.lat + ";" + destLng + "," + destLat +
+      "?overview=full&geometries=geojson&steps=true";
+    var endpoints = [
+      "https://routing.openstreetmap.de/routed-foot/route/v1/foot/",
+      "https://router.project-osrm.org/route/v1/foot/"
+    ];
+    function valid() { return seq === walkSeq && activeWalk === current; }
+
+    function request(index) {
+      if (!valid()) return Promise.reject(new Error("Cancelled"));
+      return new Promise(function (resolve, reject) {
+        var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        var done = false;
+        current.ctrl = ctrl;
+        var timer = setTimeout(function () {
+          fail(new Error("Routing timeout"));
+          if (ctrl) ctrl.abort();
+        }, 6000);
+        function finish() {
+          done = true;
+          clearTimeout(timer);
+          if (current.ctrl === ctrl) { current.ctrl = null; current.timeout = null; }
+        }
+        function fail(err) {
+          if (done) return;
+          finish();
+          reject(err);
+        }
+        current.timeout = function () { fail(new Error("Cancelled")); };
+        Promise.resolve().then(function () {
+          if (!valid() || done) throw new Error("Cancelled");
+          return fetch(endpoints[index] + coords, ctrl ? { signal: ctrl.signal } : undefined);
+        }).then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        }).then(function (data) {
+          if (done) return;
+          if (!data || !data.routes || !data.routes.length) throw new Error("No route");
+          var rt = data.routes[0];
+          var pts = (rt.geometry && rt.geometry.coordinates || []).map(function (c) { return [c[1], c[0]]; });
+          if (pts.length < 2) throw new Error("Short geometry");
+          var rawSteps = (rt.legs && rt.legs[0] && rt.legs[0].steps) || [];
+          var steps = rawSteps.map(formatStep).filter(Boolean);
+          var distance = rt.distance || haversineMeters(origin.lat, origin.lng, destLat, destLng);
+          var routeObj = {
+            pts: pts,
+            dashed: false,
+            fallback: index > 0,
+            fromLabel: origin.label,
+            toLabel: destName,
+            distanceM: distance,
+            walkMin: Math.max(1, Math.round(index === 0 && isFinite(rt.duration) && rt.duration > 0 ? rt.duration / 60 : distance / 80)),
+            steps: steps.length ? steps : ["Follow glowing street path to " + destName]
+          };
+          finish();
+          resolve(routeObj);
+        }).catch(fail);
+      });
+    }
+
+    request(0)
+      .catch(function () { return request(1); })
       .catch(function () {
-        if (timer) clearTimeout(timer);
+        if (!valid()) return null;
         var straightM = haversineMeters(origin.lat, origin.lng, destLat, destLng);
         var estM = Math.round(straightM * 1.22);
-        var routeObj = {
+        return {
           pts: [[origin.lat, origin.lng], [destLat, destLng]],
           dashed: true,
           fromLabel: origin.label,
@@ -2134,11 +2261,13 @@ react/cjs/react-jsx-runtime.production.js:
           walkMin: Math.max(1, Math.round(estM / 80)),
           steps: ["Offline/rate-limited estimate — follow glowing dashed line toward " + destName]
         };
+      })
+      .then(function (routeObj) {
+        if (!valid() || !routeObj) return;
+        current.loading = false;
         window.__kjWalkRoute = routeObj;
         renderRouteBanner(routeObj);
-      })
-      .finally(function () {
-        if (btnEl && btnEl.isConnected) { btnEl.classList.remove("loading"); btnEl.textContent = "Show Walk Route"; }
+        syncWalkButtons();
       });
   }
 
@@ -2189,14 +2318,21 @@ react/cjs/react-jsx-runtime.production.js:
     g.title = (seoul ? "Transit" : "Walking") + " directions to " + name + " in Google Maps";
     var walkBtn = el("button", { type: "button", "class": "kjgps-nav-walk", text: "Show Walk Route" });
     walkBtn.title = "Draw street-by-street walking route on this 3D map";
-    walkBtn.addEventListener("click", function () { showWalkRoute(lat, lng, name, city, walkBtn); });
+    walkBtn._kjWalkDest = { lat: lat, lng: lng, name: name };
+    walkBtn.addEventListener("click", function () {
+      trackWalkSelection();
+      if (sameWalkDest(activeWalk, lat, lng, name)) clearWalkRoute();
+      else showWalkRoute(lat, lng, name, city, walkBtn);
+    });
     wrap.appendChild(walkBtn);
+    walkButtons.push(walkBtn);
     ["click", "dblclick", "auxclick", "pointerdown", "pointerup", "pointermove", "mousedown", "mouseup", "mousemove", "touchstart", "touchmove", "touchend", "wheel", "keydown"].forEach(function (type) {
       wrap.addEventListener(type, function (e) { e.stopPropagation(); });
     });
     return wrap;
   }
   function injectNavLinks() {
+    trackWalkSelection();
     $all("[data-nav-rendered]").forEach(function (slot) {
       if (slot.hasAttribute("data-pin-nav")) return;
       $all("[data-gps-nav]", slot).forEach(function (n) { n.remove(); });
@@ -2212,6 +2348,7 @@ react/cjs/react-jsx-runtime.production.js:
       slot.appendChild(navButtons(v.lat, v.lng, v.name, v.city));
       slot.setAttribute("data-nav-rendered", raw);
     });
+    syncWalkButtons();
   }
 
   // ---------------------------------------------------------------- crew radar
@@ -2713,9 +2850,13 @@ react/cjs/react-jsx-runtime.production.js:
     document.addEventListener("click", function (e) {
       var b = e.target && e.target.closest ? e.target.closest("button.kjgps-nav-walk") : null;
       if (!b || !open || !phoneSheetMode()) return;
-      minimized = true;
+      minimized = b.getAttribute("aria-pressed") !== "true";
       setTimeout(sync, 0);
     }, true);
+    window.addEventListener("kj-walk-route-cleared", function (e) {
+      if (e.detail && e.detail.restoreSummary && minimized) minimized = false;
+      sync();
+    });
   }
 
   function closeSheet() {
